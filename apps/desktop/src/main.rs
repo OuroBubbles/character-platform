@@ -23,6 +23,8 @@ mod view_body;
 mod view_textures;
 mod view_bust;
 mod view_import;
+mod view_browser;
+mod bitmap_font;
 
 use std::path::PathBuf;
 
@@ -568,6 +570,23 @@ fn main() -> Result<()> {
                 force_convert,
             })
         }
+        "view-browser" | "browser" | "view-library" => {
+            let mut out = PathBuf::from("/workspace/character-platform-preview-p001-view-browser-scratch");
+            let mut capture = false;
+            while let Some(a) = args.next() {
+                match a.as_str() {
+                    "--out" => out = PathBuf::from(args.next().context("--out needs a path")?),
+                    "--capture" => capture = true,
+                    "-h" | "--help" => {
+                        print_help();
+                        return Ok(());
+                    }
+                    other => bail!("unknown argument: {other}"),
+                }
+            }
+            protect_browser_out(&mut out);
+            view_browser::run(view_browser::BrowserViewOptions { out, capture })
+        }
         "view-stage" | "stage" => {
             let mut out = PathBuf::from("/workspace/character-platform-preview-p001-stage-scratch");
             let mut capture = false;
@@ -902,6 +921,7 @@ fn main() -> Result<()> {
             let mut body_mode = false;
             let mut bust_mode = false;
             let mut import_mode = false;
+            let mut browser_mode = false;
             let mut vis_part: Option<String> = None;
             let mut morph_mode = false;
             let mut morph_name: Option<String> = None;
@@ -968,6 +988,10 @@ fn main() -> Result<()> {
                     "--import" | "--import-mode" | "--view-import" => {
                         live = true;
                         import_mode = true;
+                    }
+                    "--browser" | "--browser-mode" | "--view-browser" => {
+                        live = true;
+                        browser_mode = true;
                     }
                     "--pick" | "--pick-mode" => {
                         live = true;
@@ -1058,11 +1082,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1106,11 +1132,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1152,11 +1180,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1208,11 +1238,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1262,11 +1294,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1310,11 +1344,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1346,11 +1382,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                 {
@@ -1378,11 +1416,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                 {
@@ -1438,11 +1478,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p001-view-pick-scratch");
                 }
@@ -1499,11 +1541,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1538,9 +1582,11 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-play")
                     || out.ends_with("p001-view-play-scratch")
                 {
@@ -1566,9 +1612,12 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-play")
                     || out.ends_with("p001-view-play-scratch")
                 {
@@ -1583,6 +1632,24 @@ fn main() -> Result<()> {
                     wave_peak: false,
                     force_convert: false,
                 })
+            } else if browser_mode {
+                if out.ends_with("p001-view-scratch")
+                    || out.ends_with("p001-view")
+                    || out.ends_with("p001-view-live-scratch")
+                    || out.ends_with("p001-view-live")
+                    || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
+                    || out.ends_with("p001-view-browser")
+                    || out.ends_with("p001-view-bust")
+                    || out.ends_with("p001-view-bust-scratch")
+                    || out.ends_with("p001-view-play")
+                    || out.ends_with("p001-view-play-scratch")
+                {
+                    out = PathBuf::from("/workspace/character-platform-preview-p001-view-browser-scratch");
+                }
+                protect_browser_out(&mut out);
+                view_browser::run(view_browser::BrowserViewOptions { out, capture })
             } else if body_mode {
                 if !asset_set {
                     asset = default_body_asset();
@@ -1608,11 +1675,13 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
+                    || out.ends_with("p001-view-browser-scratch")
                     || out.ends_with("p001-view-morph")
                     || out.ends_with("p001-view-body")
                     || out.ends_with("p001-view-textures")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-import")
+                    || out.ends_with("p001-view-browser")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-view-lights-scratch")
@@ -1821,7 +1890,7 @@ fn protect_record_r2_out(out: &mut PathBuf) {
         | "p001-view-project-r2"
         | "p001-view-visibility"
         | "p001-view-morph"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-view-pick"
         | "p001-stage"
         | "p001-stage-pick"
@@ -1854,7 +1923,7 @@ fn protect_record_r2_out(out: &mut PathBuf) {
         | "p001-view-project-r2-scratch"
         | "p001-view-visibility-scratch"
         | "p001-view-morph-scratch"
-        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch"
         | "p001-stage-scratch"
         | "p001-stage-pick-scratch"
@@ -1879,7 +1948,7 @@ fn protect_record_out(out: &mut PathBuf) {
         | "p001-view-project-r2"
         | "p001-view-visibility"
         | "p001-view-morph"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-view-pick"
         | "p001-stage"
         | "p001-stage-pick"
@@ -1912,7 +1981,7 @@ fn protect_record_out(out: &mut PathBuf) {
         | "p001-view-project-r2-scratch"
         | "p001-view-visibility-scratch"
         | "p001-view-morph-scratch"
-        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch"
         | "p001-stage-scratch"
         | "p001-stage-pick-scratch"
@@ -1929,11 +1998,11 @@ fn protect_pick_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project" | "p001-view-visibility"
         | "p001-view-morph"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-visibility-scratch"
-        | "p001-view-morph-scratch" | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" => {
+        | "p001-view-morph-scratch" | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-pick-scratch");
         }
         _ => {}
@@ -1960,7 +2029,7 @@ fn protect_visibility_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project"
         | "p001-view-lights" | "p001-stage-record"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" => {
@@ -1977,14 +2046,14 @@ fn protect_lights_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
         | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-stage" | "p001-stage-pick" | "p001-stage-project" | "p001-stage-project-r2"
         | "p001-stage-record" | "p001-record" | "p001-record-r2"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
         | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
-        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch" | "p001-stage-scratch" | "p001-stage-pick-scratch"
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch" => {
@@ -2011,7 +2080,7 @@ fn protect_body_out(out: &mut PathBuf) {
         | "p001-stage-scratch" | "p001-stage-pick-scratch"
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"
-        | "p001-view-textures" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-bust" | "p001-view-import" => {
+        | "p001-view-textures" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch" | "p001-view-bust" | "p001-view-import" | "p001-view-browser" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-body-scratch");
         }
         _ => {}
@@ -2036,7 +2105,7 @@ fn protect_textures_out(out: &mut PathBuf) {
         | "p001-view-body-scratch"
         | "p001-stage-scratch" | "p001-stage-pick-scratch"
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
-        | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch" | "p001-view-bust" | "p001-view-import" | "p001-view-bust-scratch" | "p001-view-import-scratch" => {
+        | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch" | "p001-view-bust" | "p001-view-import" | "p001-view-browser" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-textures-scratch");
         }
         _ => {}
@@ -2096,19 +2165,46 @@ fn protect_import_out(out: &mut PathBuf) {
     }
 }
 
+fn protect_browser_out(out: &mut PathBuf) {
+    let name = out.file_name().and_then(|s| s.to_str()).unwrap_or("");
+    match name {
+        "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
+        | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
+        | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
+        | "p001-view-lights" | "p001-view-body" | "p001-view-textures"
+        | "p001-view-bust" | "p001-view-import"
+        | "p001-stage" | "p001-stage-pick" | "p001-stage-project"
+        | "p001-stage-project-r2" | "p001-stage-record"
+        | "p001-record" | "p001-record-r2"
+        | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
+        | "p001-view-play-scratch" | "p001-view-switch-scratch"
+        | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
+        | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
+        | "p001-view-pick-scratch" | "p001-view-lights-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch"
+        | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-stage-scratch" | "p001-stage-pick-scratch"
+        | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
+        | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch" => {
+            *out = PathBuf::from("/workspace/character-platform-preview-p001-view-browser-scratch");
+        }
+        _ => {}
+    }
+}
+
 fn protect_stage_out(out: &mut PathBuf) {
     let name = out.file_name().and_then(|s| s.to_str()).unwrap_or("");
     match name {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
         | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-stage" | "p001-stage-pick" | "p001-stage-project"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
         | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
-        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch" | "p001-stage-pick-scratch" | "p001-stage-project-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-scratch");
         }
@@ -2122,13 +2218,13 @@ fn protect_stage_pick_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
         | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-stage" | "p001-stage-project"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
         | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
-        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch" | "p001-stage-scratch" | "p001-stage-project-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-pick-scratch");
         }
@@ -2142,14 +2238,14 @@ fn protect_stage_project_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
         | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-stage" | "p001-stage-pick" | "p001-stage-project"
         | "p001-stage-project-r2" | "p001-record" | "p001-record-r2"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
         | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
-        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch" | "p001-stage-scratch" | "p001-stage-pick-scratch"
         | "p001-record-scratch" | "p001-record-r2-scratch"
         | "p001-stage-project-r2-scratch" => {
@@ -2165,14 +2261,14 @@ fn protect_stage_project_r2_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
         | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-stage" | "p001-stage-pick" | "p001-stage-project"
         | "p001-record" | "p001-record-r2"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
         | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
-        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch" | "p001-stage-scratch" | "p001-stage-pick-scratch"
         | "p001-stage-project-scratch" | "p001-record-scratch" | "p001-record-r2-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-project-r2-scratch");
@@ -2187,14 +2283,14 @@ fn protect_stage_record_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
         | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-stage" | "p001-stage-pick" | "p001-stage-project" | "p001-stage-project-r2"
         | "p001-record" | "p001-record-r2"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
         | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
-        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch" | "p001-stage-scratch" | "p001-stage-pick-scratch"
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-record-scratch" | "p001-record-r2-scratch" => {
@@ -2210,11 +2306,11 @@ fn protect_project_r2_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
         | "p001-view-switch" | "p001-view-project" | "p001-view-visibility"
         | "p001-view-morph" | "p001-view-pick"
-        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import"
+        | "p001-view-body" | "p001-view-textures" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-visibility-scratch"
-        | "p001-view-morph-scratch" | "p001-view-pick-scratch" | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" => {
+        | "p001-view-morph-scratch" | "p001-view-pick-scratch" | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-project-r2-scratch");
         }
         _ => {}
@@ -2305,6 +2401,7 @@ fn print_help() {
          view-textures  fix MPFB2 blotchy skin / red eyes in the preview path (`view-textures`). T toggles the material correction; --capture writes baseline, fixed, compare, and Vita stills (default out p001-view-textures-scratch; official stills only under p001-view-textures).\n\
          view-bust  official MPFB2 Cupsize (large-bust) control plus kinematic arm_wave (`view-live --large-bust`). B set Cupsize=1.0, Space play, M mid, P peak; --capture writes stills (default out p001-view-bust-scratch; official stills only under p001-view-bust).\n\
          view-import  one-way Blender conversion of retained .fbx / .blend sources to a standardized GLB (`view-live --import`). Live window loads the converted asset; --capture injects the same convert + load APIs (default out p001-view-import-scratch; official stills only under p001-view-import).\n\
+         view-browser  project asset browser: list, select, load, and unload catalog characters (`view-live --browser`). On-screen list of samples, generated GLBs, and sources; --capture injects the same catalog APIs (default out p001-view-browser-scratch; official stills only under p001-view-browser).\n\
          view-morph  live named morph/expression weights (`view-live --morph-mode`). --morph NAME, --capture writes stills (default out p001-view-morph-scratch; do not overwrite accepted folders).\n\
          view-pick  live click-to-pick a bone (`view-live --pick`). Ctrl+LMB ray/hit; --capture writes stills (default out p001-view-pick-scratch; do not overwrite accepted folders).\n\
          interactive  Bevy window: click a wrist, drag, release. Esc/Q quits.\n\

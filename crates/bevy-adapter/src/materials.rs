@@ -49,6 +49,13 @@ impl PreviewMaterialFix {
             self.applied = false;
         }
     }
+
+    /// Call after the preview figure is despawned or replaced so the
+    /// correction runs again on the newly loaded materials.
+    pub fn on_scene_changed(&mut self) {
+        self.applied = false;
+        self.backups.clear();
+    }
 }
 
 /// Fraction of texels whose alpha is below 254. `None` if the image has no

@@ -6,6 +6,7 @@
 
 pub mod animation;
 pub mod asset;
+pub mod catalog;
 pub mod error;
 pub mod humanoid;
 pub mod math;
@@ -28,6 +29,7 @@ pub mod bust;
 
 pub use animation::{author_arm_wave, author_rest_clip, AnimationClip, AnimationTrack, ClipPlayer, ARM_WAVE_MID, ARM_WAVE_PEAK};
 pub use asset::{AssetCapability, CharacterAsset, CharacterIdentity};
+pub use catalog::{grade_from_asset, AssetCatalog, AssetKind, CatalogEntry, CatalogOrigin};
 pub use error::CoreError;
 pub use humanoid::{adjustable_bones, AdjustableBone, HumanoidMap, HUMANOID_ROLES, is_scene_ready_bone_name};
 pub use math::{Transform3, Vec3, Quat, Mat4};
