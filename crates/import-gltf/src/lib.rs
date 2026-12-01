@@ -684,6 +684,55 @@ pub fn extract_skinned_mesh(
     })
 }
 
+
+/// Bind-space positions of unskinned meshes (MPFB2 eyes, lashes, brows,
+/// teeth, tongue). Node translation/rotation/scale is applied so the
+/// positions are in the same space as the skinned `base` bind mesh.
+pub fn extract_unskinned_meshes(
+    path: impl AsRef<Path>,
+) -> Result<Vec<character_core::UnskinnedMesh>, ImportError> {
+    let (doc, buffers, _images) = gltf::import(path.as_ref())?;
+    let mut out = Vec::new();
+    for node in doc.nodes() {
+        let Some(mesh) = node.mesh() else {
+            continue;
+        };
+        let skinned = mesh.primitives().any(|p| {
+            p.attributes()
+                .any(|(s, _)| matches!(s, gltf::Semantic::Joints(0)))
+        });
+        if skinned {
+            continue;
+        }
+        let mesh_name = mesh.name().unwrap_or("mesh").to_string();
+        let node_name = node.name().unwrap_or("").to_string();
+        let name = if !node_name.is_empty() {
+            node_name
+        } else {
+            mesh_name
+        };
+        let (translation, rotation, scale) = node.transform().decomposed();
+        let tf = character_core::Transform3 {
+            translation: character_core::Vec3::new(translation[0], translation[1], translation[2]),
+            rotation: character_core::Quat::from_xyzw(rotation[0], rotation[1], rotation[2], rotation[3]),
+            scale: character_core::Vec3::new(scale[0], scale[1], scale[2]),
+        };
+        let mut positions = Vec::new();
+        for prim in mesh.primitives() {
+            let reader = prim.reader(|buf| buffers.get(buf.index()).map(|d| d.0.as_slice()));
+            if let Some(iter) = reader.read_positions() {
+                for p in iter {
+                    positions.push(tf.transform_point(character_core::Vec3::new(p[0], p[1], p[2])));
+                }
+            }
+        }
+        if !positions.is_empty() {
+            out.push(character_core::UnskinnedMesh { name, positions });
+        }
+    }
+    Ok(out)
+}
+
 fn morph_target_names_for(path: &Path, mesh_name: &str, count: usize) -> Vec<String> {
     let mut names: Vec<String> = (0..count).map(|i| format!("morph_{i}")).collect();
     if count == 0 {
@@ -1295,6 +1344,171 @@ mod tests {
         let shape = character_core::BodyShape::from_catalog(asset.morphs.clone())
             .expect("BodyShape from derived catalog");
         assert_eq!(shape.entries().len(), 5);
+    }
+
+    #[test]
+    fn derived_body_shapes_face_accessories_have_no_morphs_and_weight_refit_follows_landmarks() {
+        let path = generated_body_shapes();
+        let body = extract_skinned_mesh(&path, Some("base")).expect("base mesh");
+        let accessories = extract_unskinned_meshes(&path).expect("accessories");
+        let names: Vec<_> = accessories.iter().map(|a| a.name.as_str()).collect();
+        for need in ["eyebrow001", "eyelashes01", "high-poly", "teeth_base", "tongue01"] {
+            assert!(
+                names.iter().any(|n| character_core::is_face_accessory_name(n) && n.to_ascii_lowercase().ends_with(need)),
+                "expected accessory {need} in {names:?}"
+            );
+        }
+        // Body mesh owns the official morphs; accessory meshes in this GLB
+        // have no morph targets (verified when the GLB was inspected).
+        let morph_names: Vec<_> = body.morph_targets.iter().map(|t| t.name.as_str()).collect();
+        assert!(morph_names.iter().any(|n| *n == "Weight"));
+
+        let plan = character_core::FaceAccessoryRefit::from_meshes(&body, &accessories);
+        let rest = character_core::apply_morph_bind_positions(&body, &[]);
+        assert!(plan.landmark_motion("high-poly", &rest) < 1e-6);
+        assert!(plan.translation("teeth_base", &rest).length() < 1e-6);
+
+        let weight = character_core::apply_morph_bind_positions(&body, &[("Weight".into(), 1.0)]);
+        let eye_t = plan.translation("Human.high-poly", &weight);
+        let teeth_t = plan.translation("Human.teeth_base", &weight);
+        let brow_t = plan.translation("Human.eyebrow001", &weight);
+        // Official Weight moves the head landmarks by about 1 mm in Y — small,
+        // but the refit must track it, not stay at bind or invent a scale.
+        assert!(
+            eye_t.y > 0.0005 && eye_t.y < 0.004,
+            "Weight should lift eye landmarks by ~1mm, got {eye_t:?}"
+        );
+        assert!(
+            (teeth_t.y - eye_t.y).abs() < 0.0015,
+            "teeth and eyes should share the same small head lift, teeth={teeth_t:?} eyes={eye_t:?}"
+        );
+        assert!((brow_t.y - eye_t.y).abs() < 0.0015);
+        assert!(eye_t.x.abs() < 0.001 && eye_t.z.abs() < 0.001);
+
+        // TorsoWidth widens shoulders/neck, not the sockets; eyes must not
+        // be pulled toward the shoulder.
+        let torso = character_core::apply_morph_bind_positions(&body, &[("TorsoWidth".into(), 1.0)]);
+        let eye_torso = plan.translation("high-poly", &torso);
+        assert!(
+            eye_torso.length() < 0.002,
+            "TorsoWidth must not yank the eyes, got {eye_torso:?}"
+        );
+    }
+
+    fn generated_face_shapes() -> PathBuf {
+        let cands = [
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../data/generated/MPFB2-Adult-face-shapes.glb"),
+            PathBuf::from("data/generated/MPFB2-Adult-face-shapes.glb"),
+        ];
+        cands
+            .iter()
+            .find(|p| p.exists())
+            .cloned()
+            .unwrap_or_else(|| cands[0].clone())
+    }
+
+    #[test]
+    fn derived_mpfb2_face_shapes_have_named_official_head_targets() {
+        let path = generated_face_shapes();
+        assert!(path.exists(), "missing derived asset {}", path.display());
+        let asset = import_gltf(&path).expect("import derived face-shapes");
+        let names: Vec<_> = asset.morphs.targets.iter().map(|t| t.name.as_str()).collect();
+        for need in [
+            "HeadTransUp",
+            "HeadTransForward",
+            "HeadScaleDepthIncr",
+            "HeadScaleHorizIncr",
+            "HeadScaleVertIncr",
+        ] {
+            assert!(
+                names.iter().any(|n| *n == need),
+                "expected official head/face shape {need} in {names:?}"
+            );
+        }
+        // These are separate named morphs, not a baked combination, and they
+        // must not silently replace the body-shapes catalog.
+        assert!(!names.iter().any(|n| *n == "Weight" || *n == "TorsoWidth"));
+        let shape = character_core::BodyShape::from_catalog(asset.morphs.clone())
+            .expect("BodyShape from derived face-shapes catalog");
+        assert_eq!(shape.entries().len(), 5);
+    }
+
+    #[test]
+    fn derived_face_shapes_accessories_have_no_morphs_and_head_trans_up_refit_follows_landmarks() {
+        let path = generated_face_shapes();
+        let (doc, _, _) = gltf::import(&path).expect("open face-shapes glb");
+        for mesh in doc.meshes() {
+            let name = mesh.name().unwrap_or("");
+            let n = mesh
+                .primitives()
+                .map(|p| p.morph_targets().len())
+                .max()
+                .unwrap_or(0);
+            if character_core::is_face_accessory_name(name) {
+                assert_eq!(
+                    n, 0,
+                    "face accessory {name} must have no morph targets, got {n}"
+                );
+            }
+            if name == "base" {
+                assert!(n >= 5, "base mesh should carry the official head/face morphs, got {n}");
+            }
+        }
+
+        let body = extract_skinned_mesh(&path, Some("base")).expect("base mesh");
+        let accessories = extract_unskinned_meshes(&path).expect("accessories");
+        let names: Vec<_> = accessories.iter().map(|a| a.name.as_str()).collect();
+        for need in ["eyebrow001", "eyelashes01", "high-poly", "teeth_base", "tongue01"] {
+            assert!(
+                names.iter().any(|n| character_core::is_face_accessory_name(n)
+                    && n.to_ascii_lowercase().ends_with(need)),
+                "expected accessory {need} in {names:?}"
+            );
+        }
+
+        let plan = character_core::FaceAccessoryRefit::from_meshes(&body, &accessories);
+        let rest = character_core::apply_morph_bind_positions(&body, &[]);
+        assert!(plan.landmark_motion("high-poly", &rest) < 1e-6);
+        assert!(plan.translation("teeth_base", &rest).length() < 1e-6);
+
+        let shaped = character_core::apply_morph_bind_positions(
+            &body,
+            &[("HeadTransUp".into(), 1.0)],
+        );
+        let eye_t = plan.translation("Human.high-poly", &shaped);
+        let teeth_t = plan.translation("Human.teeth_base", &shaped);
+        let brow_t = plan.translation("Human.eyebrow001", &shaped);
+        // Official HeadTransUp moves face landmarks ~30 mm in Y (glTF Y-up),
+        // clearly more than official Weight's ~1.1 mm on the body-shapes asset.
+        for (name, t) in [("eyes", eye_t), ("teeth", teeth_t), ("brows", brow_t)] {
+            assert!(
+                t.y > 0.015 && t.y < 0.045,
+                "{name} HeadTransUp landmark motion should be ~30mm up, got {t:?}"
+            );
+            assert!(
+                t.x.abs() < 0.004 && t.z.abs() < 0.004,
+                "{name} HeadTransUp should be a vertical translation, got {t:?}"
+            );
+        }
+        assert!((teeth_t.y - eye_t.y).abs() < 0.004);
+        assert!((brow_t.y - eye_t.y).abs() < 0.004);
+
+        // Body-only TorsoWidth still must not yank the eyes. That morph lives
+        // on the body-shapes asset, not this file.
+        let body_shapes = generated_body_shapes();
+        let torso_body = extract_skinned_mesh(&body_shapes, Some("base")).expect("body-shapes base");
+        let torso_acc = extract_unskinned_meshes(&body_shapes).expect("body-shapes accessories");
+        let torso_plan = character_core::FaceAccessoryRefit::from_meshes(&torso_body, &torso_acc);
+        let torso = character_core::apply_morph_bind_positions(
+            &torso_body,
+            &[("TorsoWidth".into(), 1.0)],
+        );
+        let eye_torso = torso_plan.translation("high-poly", &torso);
+        assert!(
+            eye_torso.length() < 0.002,
+            "TorsoWidth must not yank the eyes, got {eye_torso:?}"
+        );
     }
 
 

@@ -1,8 +1,10 @@
-//! Named body-shape sliders over real glTF morph targets. Bevy-free.
+//! Named official-shape sliders over real glTF morph targets. Bevy-free.
 //!
-//! Vertex deltas stay in the derived asset written by the external Blender /
-//! MPFB2 pipeline. This crate only stores names and weights. It does not
-//! invent morph data and does not apply a uniform whole-body scale.
+//! Vertex deltas stay in the derived assets written by the external Blender /
+//! MPFB2 pipeline (body-shapes and face-shapes). This crate only stores names
+//! and weights. It does not invent morph data and does not apply a uniform
+//! whole-body scale. Vita facial expressions (Blink / Joy, etc.) are filtered
+//! out and are not presented as official body or head/face shapes.
 
 use serde::{Deserialize, Serialize};
 
@@ -17,64 +19,87 @@ pub const KNOWN_BODY_SHAPE_IDS: &[&str] = &[
     "Stomach",
 ];
 
-/// True when `query` names a body-shape target (not a facial expression).
+/// Official head/face modeling keys produced by `blender/export_mpfb2_face_shapes.py`.
+/// Separate named morphs from official MPFB2 2.0.18 / CC0 MakeHuman targets;
+/// not a baked combination, and not Vita facial expressions.
+pub const KNOWN_FACE_SHAPE_IDS: &[&str] = &[
+    "HeadTransUp",
+    "HeadTransForward",
+    "HeadScaleDepthIncr",
+    "HeadScaleHorizIncr",
+    "HeadScaleVertIncr",
+];
+
+/// True when `query` names an official body-shape target (not a facial expression
+/// and not a head/face modeling target).
 pub fn is_body_shape_name(query: &str) -> bool {
+    official_shape_id(query, KNOWN_BODY_SHAPE_IDS, BODY_ALIASES).is_some()
+}
+
+/// True when `query` names an official head/face modeling target.
+pub fn is_face_shape_name(query: &str) -> bool {
+    official_shape_id(query, KNOWN_FACE_SHAPE_IDS, FACE_ALIASES).is_some()
+}
+
+/// True when `query` is an official MPFB2 body or head/face modeling target
+/// (not a Vita expression such as Blink / Joy).
+pub fn is_official_shape_name(query: &str) -> bool {
+    is_body_shape_name(query) || is_face_shape_name(query)
+}
+
+const BODY_ALIASES: &[(&str, &str)] = &[
+    ("torso-scale-horiz-incr", "TorsoWidth"),
+    ("torso-scale-horiz", "TorsoWidth"),
+    ("torso_width", "TorsoWidth"),
+    ("torso-width", "TorsoWidth"),
+    ("hip-scale-horiz-incr", "Hips"),
+    ("hip-scale-horiz", "Hips"),
+    ("stomach-tone-decr", "Stomach"),
+    ("stomach-tone", "Stomach"),
+    ("cup-size", "Cupsize"),
+];
+
+const FACE_ALIASES: &[(&str, &str)] = &[
+    ("head-trans-up", "HeadTransUp"),
+    ("head-trans-forward", "HeadTransForward"),
+    ("head-scale-depth-incr", "HeadScaleDepthIncr"),
+    ("head-scale-horiz-incr", "HeadScaleHorizIncr"),
+    ("head-scale-vert-incr", "HeadScaleVertIncr"),
+];
+
+fn official_shape_id(
+    query: &str,
+    known: &[&'static str],
+    aliases: &[(&str, &'static str)],
+) -> Option<&'static str> {
     let q = query.trim();
     if q.is_empty() {
-        return false;
+        return None;
     }
-    if KNOWN_BODY_SHAPE_IDS.iter().any(|n| n.eq_ignore_ascii_case(q)) {
-        return true;
-    }
-    let lower = q.to_ascii_lowercase();
-    // Official MakeHuman / MPFB2 target file stems we expose under a short name.
-    const ALIASES: &[&str] = &[
-        "torso-scale-horiz",
-        "torso-scale-horiz-incr",
-        "torso_width",
-        "torso-width",
-        "hip-scale-horiz",
-        "hip-scale-horiz-incr",
-        "stomach-tone-decr",
-        "stomach-tone",
-    ];
-    ALIASES.iter().any(|a| lower == *a || lower.ends_with(a))
-}
-
-fn is_body_shape_entry(entry: &MorphEntry) -> bool {
-    if is_body_shape_name(&entry.id) || is_body_shape_name(&entry.display_name) {
-        return true;
-    }
-    entry.aliases.iter().any(|a| is_body_shape_name(a))
-}
-
-/// Map an official target stem or short name onto a known slider id.
-pub fn canonical_body_shape_id(name: &str) -> Option<&'static str> {
-    let q = name.trim();
-    if let Some(n) = KNOWN_BODY_SHAPE_IDS
-        .iter()
-        .copied()
-        .find(|n| n.eq_ignore_ascii_case(q))
-    {
+    if let Some(n) = known.iter().copied().find(|n| n.eq_ignore_ascii_case(q)) {
         return Some(n);
     }
     let lower = q.to_ascii_lowercase();
-    if lower.contains("torso-scale-horiz") || lower == "torso_width" || lower == "torso-width" {
-        return Some("TorsoWidth");
-    }
-    if lower.contains("hip-scale-horiz") || lower == "hips" {
-        return Some("Hips");
-    }
-    if lower.contains("stomach-tone") || lower == "stomach" {
-        return Some("Stomach");
-    }
-    if lower == "weight" {
-        return Some("Weight");
-    }
-    if lower == "cupsize" || lower == "cup-size" {
-        return Some("Cupsize");
+    for (stem, id) in aliases {
+        if lower == *stem || lower.ends_with(stem) {
+            return Some(*id);
+        }
     }
     None
+}
+
+fn is_official_shape_entry(entry: &MorphEntry) -> bool {
+    if is_official_shape_name(&entry.id) || is_official_shape_name(&entry.display_name) {
+        return true;
+    }
+    entry.aliases.iter().any(|a| is_official_shape_name(a))
+}
+
+/// Map an official target stem or short name onto a known slider id
+/// (body or official head/face modeling target).
+pub fn canonical_body_shape_id(name: &str) -> Option<&'static str> {
+    official_shape_id(name, KNOWN_BODY_SHAPE_IDS, BODY_ALIASES)
+        .or_else(|| official_shape_id(name, KNOWN_FACE_SHAPE_IDS, FACE_ALIASES))
 }
 
 fn attach_known_aliases(entries: &mut [MorphEntry]) {
@@ -96,8 +121,9 @@ fn attach_known_aliases(entries: &mut [MorphEntry]) {
 
 /// In-window body-shape state. Used by live keys and official capture.
 ///
-/// Wraps [`MorphController`] and keeps only body-shape entries so facial
-/// morphs (Vita Blink / Joy, etc.) are not presented as body shape.
+/// Wraps [`MorphController`] and keeps official MPFB2 body and head/face
+/// modeling targets so Vita facial morphs (Blink / Joy, etc.) are not
+/// presented as official shapes.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BodyShape {
     pub morphs: MorphController,
@@ -106,17 +132,23 @@ pub struct BodyShape {
 impl BodyShape {
     pub fn from_catalog(catalog: MorphCatalog) -> Result<Self, String> {
         let mut morphs = MorphController::from_catalog(catalog);
-        morphs.entries.retain(is_body_shape_entry);
+        morphs.entries.retain(is_official_shape_entry);
         attach_known_aliases(&mut morphs.entries);
         morphs.entries.sort_by_key(|e| {
             KNOWN_BODY_SHAPE_IDS
                 .iter()
                 .position(|n| e.matches(n))
+                .or_else(|| {
+                    KNOWN_FACE_SHAPE_IDS
+                        .iter()
+                        .position(|n| e.matches(n))
+                        .map(|i| KNOWN_BODY_SHAPE_IDS.len() + i)
+                })
                 .unwrap_or(usize::MAX)
         });
         if morphs.entries.is_empty() {
             return Err(
-                "no body-shape morph targets in catalog (need official shapekeys such as Weight, Cupsize, TorsoWidth; this type does not invent morphs or use uniform scale)"
+                "no official body or head/face morph targets in catalog (need official shapekeys such as Weight, Cupsize, TorsoWidth, or HeadTransUp; this type does not invent morphs or use uniform scale)"
                     .into(),
             );
         }
@@ -231,7 +263,39 @@ mod tests {
     #[test]
     fn rejects_face_only_catalog() {
         let err = BodyShape::from_catalog(catalog_with(&["Fcl_EYE_Close", "Fcl_ALL_Joy"])).unwrap_err();
-        assert!(err.contains("no body-shape"), "{err}");
+        assert!(
+            err.contains("no official body or head/face") || err.contains("no body-shape"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn accepts_official_head_face_targets() {
+        let mut shape = BodyShape::from_catalog(catalog_with(&[
+            "HeadTransUp",
+            "HeadTransForward",
+            "HeadScaleDepthIncr",
+            "HeadScaleHorizIncr",
+            "HeadScaleVertIncr",
+            "Fcl_ALL_Joy",
+        ]))
+        .unwrap();
+        let ids: Vec<_> = shape.entries().iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "HeadTransUp",
+                "HeadTransForward",
+                "HeadScaleDepthIncr",
+                "HeadScaleHorizIncr",
+                "HeadScaleVertIncr",
+            ]
+        );
+        shape.select("HeadTransUp").unwrap();
+        shape.set_weight(1.0).unwrap();
+        assert_eq!(shape.nonzero(), vec![("HeadTransUp".into(), 1.0)]);
+        shape.set_named("HeadTransForward", 1.0).unwrap();
+        assert_eq!(shape.current_id(), "HeadTransForward");
     }
 
     #[test]

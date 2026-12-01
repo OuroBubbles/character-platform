@@ -355,6 +355,13 @@ pub struct Accessories {
     pub ready: bool,
     /// (entity, rest world transform)
     pub items: Vec<(Entity, Transform)>,
+    /// Node / mesh names parallel to `items` (may be empty).
+    pub names: Vec<String>,
+    /// Optional rest-space refit (face accessories) applied *before* the
+    /// head pose follow: `T_pose * T_refit * rest_world`. Empty or shorter
+    /// than `items` means identity for those entries, so existing viewers
+    /// keep the pose-follow-only behaviour.
+    pub rest_refit: Vec<Transform>,
 }
 
 
@@ -412,39 +419,52 @@ pub fn apply_locals(
 pub fn record_accessories(
     ready: Res<SceneReady>,
     mut acc: ResMut<Accessories>,
-    meshes: Query<(Entity, &GlobalTransform), (With<Mesh3d>, Without<SkinnedMesh>, Without<SceneProp>)>,
+    meshes: Query<(Entity, &GlobalTransform, Option<&Name>), (With<Mesh3d>, Without<SkinnedMesh>, Without<SceneProp>)>,
     skinned: Query<Entity, (With<Mesh3d>, With<SkinnedMesh>)>,
 ) {
     if acc.ready || !ready.0 {
         return;
     }
-    let unskinned: Vec<(Entity, Transform)> = meshes
-        .iter()
-        .map(|(e, g)| (e, g.compute_transform()))
-        .collect();
+    let mut items: Vec<(Entity, Transform)> = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    for (e, g, name) in meshes.iter() {
+        items.push((e, g.compute_transform()));
+        names.push(name.map(|n| n.to_string()).unwrap_or_default());
+    }
     // Vita (and other VRMs) are fully skinned — Face/Body/Hair have joints.
     // There are no unskinned accessories to wait for; an empty list is correct
     // and we must not stall still capture. MPFB2 still records eyes/teeth here.
-    if unskinned.is_empty() {
+    if items.is_empty() {
         if skinned.iter().count() == 0 {
             return;
         }
         acc.items = vec![];
+        acc.names = vec![];
+        acc.rest_refit = vec![];
         acc.ready = true;
         return;
     }
-    acc.items = unskinned;
+    acc.items = items;
+    acc.names = names;
+    acc.rest_refit = vec![];
     acc.ready = true;
 }
 
 pub fn apply_accessories(follow: &FollowBone, acc: &Accessories, transforms: &mut Query<&mut Transform>) {
     let delta = tf_from_core(follow.current_world.mul_transform(follow.rest_world.inverse()));
-    for (entity, rest_world) in &acc.items {
+    for (i, (entity, rest_world)) in acc.items.iter().enumerate() {
         if let Ok(mut tf) = transforms.get_mut(*entity) {
             // Accessories were authored in rig/world space (identity local on
             // an identity rig). Applying the head's rest→current delta keeps
-            // them attached when the head moves.
-            *tf = delta.mul_transform(*rest_world);
+            // them attached when the head moves. An optional rest-space
+            // face-shape refit is applied first so morphs and pose compose
+            // as T_pose * T_refit * rest, and is identity when unset.
+            let rest = if let Some(r) = acc.rest_refit.get(i) {
+                r.mul_transform(*rest_world)
+            } else {
+                *rest_world
+            };
+            *tf = delta.mul_transform(rest);
         }
     }
 }

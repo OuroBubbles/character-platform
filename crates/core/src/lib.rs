@@ -32,6 +32,7 @@ pub mod writeback;
 pub mod timeline;
 pub mod blend;
 pub mod events;
+pub mod face_refit;
 
 pub use animation::{author_arm_wave, author_left_arm_push, author_rest_clip, AnimationClip, AnimationTrack, ClipPlayer, ARM_WAVE_MID, ARM_WAVE_PEAK, LEFT_ARM_PUSH_PEAK};
 pub use asset::{AssetCapability, CharacterAsset, CharacterIdentity};
@@ -51,7 +52,7 @@ pub use visibility::{MeshPart, MeshPrimitiveRef, PartVisibility};
 pub use scene::{SceneInstance, SceneNode};
 pub use props::{shove_target, PropMotion, PropShape, PropState, RigidProp, SceneProps, SHOVE_DELTA, SHOVE_DURATION};
 pub use lights::{imported_material_names, AmbientLightParams, DirectionalKey, LightSetup, SceneLighting};
-pub use body_shape::{canonical_body_shape_id, is_body_shape_name, BodyShape, KNOWN_BODY_SHAPE_IDS};
+pub use body_shape::{canonical_body_shape_id, is_body_shape_name, is_face_shape_name, is_official_shape_name, BodyShape, KNOWN_BODY_SHAPE_IDS, KNOWN_FACE_SHAPE_IDS};
 pub use stage::{CharacterStage, StagePlacement, STAGE_HALF_SPACING_M, STAGE_SCHEMA_VERSION};
 pub use stage_project::{
     StageFigureState, StageProject, STAGE_PROJECT_KIND, STAGE_PROJECT_SCHEMA_VERSION,
@@ -75,5 +76,6 @@ pub use writeback::{writeback_document, WritebackDocument, WRITEBACK_FPS};
 pub use timeline::{default_marks_for, Timeline, TimelineMark};
 pub use blend::{blend_clip_samples, blend_poses, PoseBlend};
 pub use events::{event_lighting, EventedTimeline, FiredEvent, InteractionMarker, InteractionTrack};
+pub use face_refit::{is_face_accessory_name, FaceAccessoryRefit, UnskinnedMesh, FACE_ACCESSORY_MESH_NAMES};
 
 pub const DATA_FORMAT_VERSION: u32 = 1;

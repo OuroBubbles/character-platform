@@ -74,6 +74,36 @@ pose (0 = rest, 1 = the named extreme):
 
 No invented vertex deltas. No uniform whole-body scale.
 
+## Regenerate the derived face-shape asset
+
+Writes a *new named* file. Does **not** overwrite
+`data/generated/MPFB2-Adult-body-shapes.glb`, samples, or sources.
+
+```bash
+scripts/export-mpfb2-face-shapes.sh
+# writes data/generated/MPFB2-Adult-face-shapes.glb
+# and data/generated/MPFB2-Adult-face-shapes.json
+```
+
+Same accepted adult-female rest phenotype as the body-shapes export.
+Named shape keys are official MakeHuman / MPFB2 2.0.18 modeling targets
+(0 = rest, 1 = the named extreme), kept as separate morphs — not a baked
+combination:
+
+| Shape key           | Official source                    |
+|---------------------|------------------------------------|
+| HeadTransUp         | `head/head-trans-up` = 1.0         |
+| HeadTransForward    | `head/head-trans-forward` = 1.0    |
+| HeadScaleDepthIncr  | `head/head-scale-depth-incr` = 1.0 |
+| HeadScaleHorizIncr  | `head/head-scale-horiz-incr` = 1.0 |
+| HeadScaleVertIncr   | `head/head-scale-vert-incr` = 1.0  |
+
+`HeadTransUp` is the primary official stills target: it moves sockets,
+brows, and mouth +30 mm, versus official Weight's ~1.1 mm. Accessories
+in this file have no morph targets; `view-face-refit` applies the runtime
+refit. `view-body` keeps using the body-shapes GLB.
+
+
 The exporter also disconnects Principled BSDF Alpha on effectively opaque
 maps (body, tongue, eyes) and tags those materials OPAQUE with backface
 culling. MPFB2 GAMEENGINE otherwise links Image Texture Alpha even for

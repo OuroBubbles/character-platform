@@ -1,0 +1,81 @@
+{
+  "derived_asset": "/workspace/character-platform/data/generated/MPFB2-Adult-face-shapes.glb",
+  "bytes": 5435132,
+  "source_sample": "data/samples/MPFB2-Adult.glb (untouched; shapekeys were baked in that export)",
+  "macros_rest": {
+    "gender": 0.0,
+    "age": 0.55,
+    "muscle": 0.42,
+    "weight": 0.56,
+    "proportions": 0.55,
+    "height": 0.52,
+    "cupsize": 0.72,
+    "firmness": 0.42,
+    "race": {
+      "asian": 0.0,
+      "caucasian": 1.0,
+      "african": 0.0
+    }
+  },
+  "mpfb_version": "2.0.18",
+  "body_shapes_glb": "data/generated/MPFB2-Adult-body-shapes.glb (untouched by this pipeline)",
+  "targets": [
+    {
+      "name": "HeadTransUp",
+      "kind": "target",
+      "source": "head/head-trans-up",
+      "value": 1.0,
+      "description": "Official MakeHuman/MPFB2 target head/head-trans-up at 1.0. Translates head/face landmarks +30 mm in height (sockets, brows, and mouth). Primary official stills target: ~27x Weight's ~1.1 mm.",
+      "max_delta_m": 0.039
+    },
+    {
+      "name": "HeadTransForward",
+      "kind": "target",
+      "source": "head/head-trans-forward",
+      "value": 1.0,
+      "description": "Official MakeHuman/MPFB2 target head/head-trans-forward at 1.0. Translates head/face landmarks 30 mm forward.",
+      "max_delta_m": 0.03469
+    },
+    {
+      "name": "HeadScaleDepthIncr",
+      "kind": "target",
+      "source": "head/head-scale-depth-incr",
+      "value": 1.0,
+      "description": "Official MakeHuman/MPFB2 target head/head-scale-depth-incr at 1.0. Moves sockets, brows, and mouth ~11.3 mm in depth.",
+      "max_delta_m": 0.01721
+    },
+    {
+      "name": "HeadScaleHorizIncr",
+      "kind": "target",
+      "source": "head/head-scale-horiz-incr",
+      "value": 1.0,
+      "description": "Official MakeHuman/MPFB2 target head/head-scale-horiz-incr at 1.0. Widens the head; eye sockets move ~6.5 mm laterally (midline brows/mouth landmarks move little).",
+      "max_delta_m": 0.02213
+    },
+    {
+      "name": "HeadScaleVertIncr",
+      "kind": "target",
+      "source": "head/head-scale-vert-incr",
+      "value": 1.0,
+      "description": "Official MakeHuman/MPFB2 target head/head-scale-vert-incr at 1.0. Stretches the head vertically; mouth landmarks ~10.6 mm, brows ~2.7 mm, sockets ~1.6 mm.",
+      "max_delta_m": 0.03151
+    }
+  ],
+  "exported_morphs": [
+    "HeadTransUp",
+    "HeadTransForward",
+    "HeadScaleDepthIncr",
+    "HeadScaleHorizIncr",
+    "HeadScaleVertIncr"
+  ],
+  "body_verts": 13380,
+  "official_stills_target": "HeadTransUp",
+  "notes": [
+    "External one-way Blender + MPFB2 pipeline. Blender is not embedded in the desktop app.",
+    "Shape keys are official CC0 MakeHuman/MPFB2 2.0.18 modeling targets, sampled against the accepted adult phenotype and stored as 0=rest, 1=named extreme. They are separate named morphs, not a baked combination.",
+    "Primary stills target is HeadTransUp (official head/head-trans-up at 1.0), which moves sockets, brows, and mouth +30 mm \u2014 far more than official Weight (~1.1 mm).",
+    "Accessories (eyes/teeth/brows/lashes/tongue) have no morph targets in this file; runtime FaceAccessoryRefit is responsible for seating them.",
+    "Jaw/lip sealing from the accepted baked export is not replayed here. Mouth slightly open is an accepted leftover.",
+    "This file does not replace MPFB2-Adult-body-shapes.glb; view-body keeps using that asset."
+  ]
+}
