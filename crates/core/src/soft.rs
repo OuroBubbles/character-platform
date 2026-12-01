@@ -22,6 +22,15 @@ pub struct SkinnedVertex {
     pub weights: [f32; 4],
 }
 
+/// Named glTF morph-target position deltas for a skinned mesh. Empty when
+/// the source primitive has no targets. Deltas are bind-space, same length
+/// as [`SkinnedMeshData::positions`].
+#[derive(Clone, Debug, Default)]
+pub struct SkinnedMorphTarget {
+    pub name: String,
+    pub deltas: Vec<Vec3>,
+}
+
 /// CPU copy of one skinned mesh. Mesh bytes still live in the source file;
 /// this is only what the soft-region builder needs.
 #[derive(Clone, Debug)]
@@ -33,6 +42,9 @@ pub struct SkinnedMeshData {
     pub weights: Vec<[f32; 4]>,
     pub inverse_binds: Vec<Mat4>,
     pub joint_names: Vec<String>,
+    /// Official (or other) morph position deltas. Empty for meshes that
+    /// have no targets. Not used by soft-tissue / cloth / hair builders.
+    pub morph_targets: Vec<SkinnedMorphTarget>,
 }
 
 impl SkinnedMeshData {

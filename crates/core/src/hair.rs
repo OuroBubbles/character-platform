@@ -436,6 +436,7 @@ mod tests {
             weights,
             inverse_binds,
             joint_names: names,
+            morph_targets: Vec::new(),
         }
     }
 

@@ -383,6 +383,7 @@ mod tests {
             weights,
             inverse_binds: vec![Mat4::IDENTITY, Mat4::IDENTITY],
             joint_names: vec!["pelvis".into(), "J_Sec_L_SideSkirt00".into()],
+            morph_targets: Vec::new(),
         }
     }
 

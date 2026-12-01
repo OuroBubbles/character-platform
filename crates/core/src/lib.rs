@@ -23,6 +23,7 @@ pub mod stage;
 pub mod stage_project;
 pub mod skeleton;
 pub mod soft;
+pub mod shape_proxies;
 pub mod cloth;
 pub mod hair;
 pub mod bust;
@@ -55,7 +56,11 @@ pub use stage_project::{
 pub use skeleton::{Bone, BoneId, Skeleton};
 pub use soft::{
     build_front_thigh_region, deform_bind_positions, deform_world_positions, poisson_bulge_forces, volume_forces,
-    SkinnedMeshData, SoftRegionDef, SoftParticleDef, SoftSpringDef, SoftVertexBind,
+    SkinnedMeshData, SkinnedMorphTarget, SoftRegionDef, SoftParticleDef, SoftSpringDef, SoftVertexBind,
+};
+pub use shape_proxies::{
+    apply_morph_bind_positions, refit_proxies_from_shaped_mesh, skin_mesh_positions,
+    ProxyRefitDelta, ProxyRefitReport,
 };
 pub use cloth::{build_vita_skirt_region, VITA_SKIRT_PRESS_COL};
 pub use hair::{build_vita_hair_region, hair_tip_indices, is_vita_hair_joint, welded_hair_positions};

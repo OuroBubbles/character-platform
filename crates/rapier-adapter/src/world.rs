@@ -40,6 +40,8 @@ pub struct SimWorld {
     pub ccd_solver: CCDSolver,
     pub query_pipeline: QueryPipeline,
     pub body_handles: HashMap<String, RigidBodyHandle>,
+    /// Main rigid collision proxy for each body (not later soft/skull add-ons).
+    pub body_colliders: HashMap<String, ColliderHandle>,
     pub solver_iterations: usize,
     _ground: RigidBodyHandle,
     grab_kinematic: Option<RigidBodyHandle>,
@@ -70,6 +72,7 @@ impl SimWorld {
         let mut colliders = ColliderSet::new();
         let mut impulse_joints = ImpulseJointSet::new();
         let mut body_handles = HashMap::new();
+        let mut body_colliders = HashMap::new();
 
         let ground_half = 0.05;
         let ground = bodies.insert(
@@ -113,7 +116,8 @@ impl SimWorld {
                 // Bodies collide with the ground, not with each other, for this prototype.
                 // Proxies still exist; self-collision is deferred until the hold is stable.
                 .collision_groups(InteractionGroups::new(GROUP_BODY, GROUP_GROUND));
-            colliders.insert_with_parent(collider, handle, &mut bodies);
+            let ch = colliders.insert_with_parent(collider, handle, &mut bodies);
+            body_colliders.insert(body_def.name.clone(), ch);
             if let Some(extra) = additional_torso_inertia(&body_def.name, body_def.mass) {
                 // Bone-length capsules under-represent the trunk's rotational
                 // inertia, which made I_self-scaled PD too weak to hold the
@@ -202,6 +206,7 @@ impl SimWorld {
             ccd_solver: CCDSolver::new(),
             query_pipeline: QueryPipeline::new(),
             body_handles,
+            body_colliders,
             solver_iterations,
             _ground: ground,
             grab_kinematic: None,
@@ -346,6 +351,64 @@ impl SimWorld {
             &(),
             &(),
         );
+    }
+
+
+    /// Resize / reposition each body's main collider from an updated
+    /// [`PhysicsDefinition`]. Mass is kept so a wider torso does not get
+    /// heavier mid-stance. Gravity and stance are unchanged.
+    pub fn apply_collision_proxies(&mut self, def: &PhysicsDefinition) {
+        for body_def in &def.bodies {
+            let Some(&ch) = self.body_colliders.get(&body_def.name) else {
+                continue;
+            };
+            let Some(&bh) = self.body_handles.get(&body_def.name) else {
+                continue;
+            };
+            let kept_mass = self.bodies.get(bh).map(|rb| rb.mass()).unwrap_or(body_def.mass);
+            if let Some(col) = self.colliders.get_mut(ch) {
+                match body_def.collider.shape {
+                    ColliderShape::Capsule {
+                        half_height,
+                        radius,
+                    } => col.set_shape(SharedShape::capsule_y(half_height, radius)),
+                    ColliderShape::Box { half_extents } => {
+                        col.set_shape(SharedShape::cuboid(
+                            half_extents.x,
+                            half_extents.y,
+                            half_extents.z,
+                        ));
+                    }
+                    ColliderShape::Sphere { radius } => {
+                        col.set_shape(SharedShape::ball(radius))
+                    }
+                }
+                col.set_position_wrt_parent(iso_from_transform(&body_def.collider.local));
+                col.set_mass(body_def.mass.max(0.05));
+            }
+            if let Some(extra) = additional_torso_inertia(&body_def.name, body_def.mass) {
+                if let Some(rb) = self.bodies.get_mut(bh) {
+                    rb.set_additional_mass_properties(
+                        MassProperties::new(point![0.0, 0.0, 0.0], 0.0, vector![extra, extra, extra]),
+                        false,
+                    );
+                }
+            }
+            if let Some(rb) = self.bodies.get_mut(bh) {
+                rb.recompute_mass_properties_from_colliders(&self.colliders);
+                let current = rb.mass().max(1e-4);
+                if (current - kept_mass).abs() > 1e-4 && current > 0.0 {
+                    // Scale density so mass stays put after the shape change.
+                    let scale = kept_mass / current;
+                    if let Some(col) = self.colliders.get_mut(ch) {
+                        let density = col.density() * scale;
+                        col.set_density(density);
+                    }
+                    rb.recompute_mass_properties_from_colliders(&self.colliders);
+                }
+                let _ = kept_mass;
+            }
+        }
     }
 
     pub fn dt(&self) -> f32 {

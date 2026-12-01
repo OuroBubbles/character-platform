@@ -152,6 +152,14 @@ impl Simulation {
         self.targets = targets;
     }
 
+    /// Apply already-updated collision proxies from `self.def` onto the live
+    /// Rapier world. Call after a Bevy-free mesh-fit refit wrote new capsule
+    /// radii into `self.def`. Does not reset pose, gravity, or stance.
+    pub fn apply_collision_proxies(&mut self) {
+        self.world.apply_collision_proxies(&self.def);
+        self.inertias = self.world.body_mean_inertias();
+    }
+
     pub fn dt(&self) -> f32 {
         self.world.dt()
     }

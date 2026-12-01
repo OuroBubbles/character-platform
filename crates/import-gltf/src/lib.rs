@@ -519,6 +519,31 @@ pub fn extract_skinned_mesh(
     if positions.len() != joints.len() || positions.len() != weights.len() {
         return Err(ImportError::Message("skinned attributes length mismatch".into()));
     }
+
+    let morph_count = reader.read_morph_targets().len();
+    let morph_names = morph_target_names_for(path.as_ref(), &chosen_name, morph_count);
+    let mut morph_targets = Vec::new();
+    for (i, (pos, _, _)) in reader.read_morph_targets().enumerate() {
+        let name = morph_names
+            .get(i)
+            .cloned()
+            .unwrap_or_else(|| format!("morph_{i}"));
+        let deltas = match pos {
+            Some(iter) => {
+                let d: Vec<character_core::Vec3> = iter
+                    .map(|p| character_core::Vec3::new(p[0], p[1], p[2]))
+                    .collect();
+                if d.len() == positions.len() {
+                    d
+                } else {
+                    vec![character_core::Vec3::ZERO; positions.len()]
+                }
+            }
+            None => vec![character_core::Vec3::ZERO; positions.len()],
+        };
+        morph_targets.push(character_core::SkinnedMorphTarget { name, deltas });
+    }
+
     Ok(character_core::SkinnedMeshData {
         mesh_name: chosen_name,
         positions,
@@ -527,7 +552,57 @@ pub fn extract_skinned_mesh(
         weights,
         inverse_binds,
         joint_names,
+        morph_targets,
     })
+}
+
+fn morph_target_names_for(path: &Path, mesh_name: &str, count: usize) -> Vec<String> {
+    let mut names: Vec<String> = (0..count).map(|i| format!("morph_{i}")).collect();
+    if count == 0 {
+        return names;
+    }
+    let Some(value) = read_gltf_json(path) else {
+        return names;
+    };
+    let Some(meshes) = value.get("meshes").and_then(|m| m.as_array()) else {
+        return names;
+    };
+    for mesh in meshes {
+        let this_name = mesh
+            .get("name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        if this_name != mesh_name && !mesh_name.is_empty() {
+            // Still accept a unique mesh if names differ only by fallback.
+            if meshes.len() != 1 {
+                continue;
+            }
+        }
+        let mesh_target_names = mesh
+            .pointer("/extras/targetNames")
+            .and_then(|v| v.as_array());
+        let Some(prims) = mesh.get("primitives").and_then(|v| v.as_array()) else {
+            continue;
+        };
+        for prim in prims {
+            let raw = prim
+                .pointer("/extras/targetNames")
+                .and_then(|v| v.as_array())
+                .or(mesh_target_names);
+            let Some(arr) = raw else {
+                continue;
+            };
+            for (i, v) in arr.iter().enumerate() {
+                if i < names.len() {
+                    if let Some(s) = v.as_str() {
+                        names[i] = s.to_string();
+                    }
+                }
+            }
+            return names;
+        }
+    }
+    names
 }
 
 
@@ -949,6 +1024,131 @@ mod tests {
         assert_eq!(shape.entries().len(), 5);
     }
 
+
+    #[test]
+    fn derived_body_shapes_mesh_fit_widens_torso_and_hip_proxies() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../data/generated/MPFB2-Adult-body-shapes.glb");
+        let asset = import_gltf(&path).expect("import derived body-shapes");
+        let mesh = extract_skinned_mesh(&path, Some("base")).unwrap_or_else(|_| {
+            extract_first_skinned_mesh(&path).expect("extract body mesh")
+        });
+        let names: Vec<_> = mesh.morph_targets.iter().map(|t| t.name.as_str()).collect();
+        for need in ["Weight", "Cupsize", "TorsoWidth", "Hips", "Stomach"] {
+            assert!(
+                names.iter().any(|n| n.eq_ignore_ascii_case(need)),
+                "missing morph delta {need} in {:?}, mesh={}",
+                names,
+                mesh.mesh_name
+            );
+        }
+        assert_eq!(mesh.morph_targets[0].deltas.len(), mesh.positions.len());
+
+        let mut physics = asset
+            .physics
+            .clone()
+            .expect("derived asset has generated humanoid physics");
+        // Default generate_humanoid radii, captured before any refit, must
+        // stay bit-stable if we never call refit (anim-r2 uses this path).
+        let authored = physics.clone();
+
+        character_core::refit_proxies_from_shaped_mesh(
+            &mut physics,
+            &asset.skeleton,
+            &mesh,
+            &[],
+        );
+        fn radius(def: &character_core::PhysicsDefinition, name: &str) -> f32 {
+            match def.body(name).unwrap().collider.shape {
+                character_core::ColliderShape::Capsule { radius, .. } => radius,
+                _ => panic!("{name} not a capsule"),
+            }
+        }
+        let torso_ids = ["pelvis", "spine_01", "spine_02", "spine_03"];
+        let rest_torso: Vec<(String, f32)> = torso_ids
+            .iter()
+            .filter_map(|n| physics.body(n).map(|_| (n.to_string(), radius(&physics, n))))
+            .collect();
+        assert!(!rest_torso.is_empty(), "expected torso bodies");
+
+        let mut wide = physics.clone();
+        let report = character_core::refit_proxies_from_shaped_mesh(
+            &mut wide,
+            &asset.skeleton,
+            &mesh,
+            &[("TorsoWidth".into(), 1.0)],
+        );
+        let mut widened = 0u32;
+        for (name, r0) in &rest_torso {
+            let r1 = radius(&wide, name);
+            if r1 > r0 * 1.08 {
+                widened += 1;
+            }
+            eprintln!("TorsoWidth {name}: {r0:.4} -> {r1:.4}");
+        }
+        assert!(
+            widened >= 1,
+            "TorsoWidth=1.0 should visibly widen at least one torso proxy; report={:?}",
+            report.bodies.iter().map(|b| (b.name.clone(), b.old_radius, b.new_radius)).collect::<Vec<_>>()
+        );
+
+        let mut hips = physics.clone();
+        let hip_ids = ["pelvis", "thigh_l", "thigh_r"];
+        let rest_hips: Vec<(String, f32)> = hip_ids
+            .iter()
+            .filter_map(|n| physics.body(n).map(|_| (n.to_string(), radius(&physics, n))))
+            .collect();
+        character_core::refit_proxies_from_shaped_mesh(
+            &mut hips,
+            &asset.skeleton,
+            &mesh,
+            &[("Hips".into(), 1.0)],
+        );
+        let mut hip_w = 0u32;
+        for (name, r0) in &rest_hips {
+            let r1 = radius(&hips, name);
+            if r1 > r0 * 1.08 {
+                hip_w += 1;
+            }
+            eprintln!("Hips {name}: {r0:.4} -> {r1:.4}");
+        }
+        assert!(
+            hip_w >= 1,
+            "Hips=1.0 should visibly widen at least one hip/pelvis/thigh proxy"
+        );
+
+        // Cupsize: only honest if an existing chest/torso proxy grows from
+        // the shaped mesh. Do not invent a breast collider here; just measure.
+        let mut cup = physics.clone();
+        character_core::refit_proxies_from_shaped_mesh(
+            &mut cup,
+            &asset.skeleton,
+            &mesh,
+            &[("Cupsize".into(), 1.0)],
+        );
+        for name in ["spine_02", "spine_03", "clavicle_l", "clavicle_r"] {
+            if physics.body(name).is_none() {
+                continue;
+            }
+            let r0 = radius(&physics, name);
+            let r1 = radius(&cup, name);
+            eprintln!("Cupsize {name}: {r0:.4} -> {r1:.4} (ratio {:.3})", r1 / r0);
+        }
+
+        // Authored generate_humanoid definition was not written back.
+        for b in &authored.bodies {
+            let after = asset.physics.as_ref().unwrap().body(&b.name).unwrap();
+            match (&b.collider.shape, &after.collider.shape) {
+                (
+                    character_core::ColliderShape::Capsule { radius: a, half_height: ha },
+                    character_core::ColliderShape::Capsule { radius: c, half_height: hc },
+                ) => {
+                    assert_eq!((*a, *ha), (*c, *hc), "import physics {} changed", b.name);
+                }
+                _ => {}
+            }
+        }
+    }
 
     #[test]
     fn vita_front_rays_pick_head_and_upperarm_r() {
