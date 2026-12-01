@@ -99,6 +99,20 @@ impl Simulation {
         self.soft_regions.push(region);
     }
 
+    /// Drop the current soft lattice (if any) and attach `region` in the
+    /// current rigid-body pose. Skeleton handles stay put; this is not a
+    /// ragdoll reset and not a kinematic lock.
+    pub fn replace_soft_region(&mut self, region: SoftRegionDef) {
+        self.world.clear_soft_regions();
+        self.soft_regions.clear();
+        self.probe_target = None;
+        self.last_probe_active = false;
+        self.world.attach_soft_region_at_current_pose(&region);
+        self.timings.solver_iterations = self.world.solver_iterations;
+        self.timings.soft_substeps = self.world.soft_substeps;
+        self.soft_regions.push(region);
+    }
+
     /// Drive the kinematic probe. Soft particles follow through contact + springs.
     pub fn set_probe(&mut self, target: Option<Vec3>) {
         self.probe_target = target;

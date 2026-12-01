@@ -59,8 +59,8 @@ pub use soft::{
     SkinnedMeshData, SkinnedMorphTarget, SoftRegionDef, SoftParticleDef, SoftSpringDef, SoftVertexBind,
 };
 pub use shape_proxies::{
-    apply_morph_bind_positions, refit_proxies_from_shaped_mesh, skin_mesh_positions,
-    ProxyRefitDelta, ProxyRefitReport,
+    apply_morph_bind_positions, build_front_thigh_region_shaped, mesh_with_body_shape,
+    refit_proxies_from_shaped_mesh, skin_mesh_positions, ProxyRefitDelta, ProxyRefitReport,
 };
 pub use cloth::{build_vita_skirt_region, VITA_SKIRT_PRESS_COL};
 pub use hair::{build_vita_hair_region, hair_tip_indices, is_vita_hair_joint, welded_hair_positions};

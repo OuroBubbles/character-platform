@@ -12,7 +12,7 @@ use crate::math::Vec3;
 use crate::physics::{ColliderShape, PhysicsDefinition, RigidBodyDef};
 use crate::pose::SkeletonPose;
 use crate::skeleton::Skeleton;
-use crate::soft::{SkinnedMeshData, SkinnedMorphTarget};
+use crate::soft::{build_front_thigh_region, SkinnedMeshData, SkinnedMorphTarget, SoftRegionDef};
 
 /// One body's capsule before/after a mesh-fit refit.
 #[derive(Clone, Debug)]
@@ -256,6 +256,29 @@ pub fn refit_proxies_from_shaped_mesh(
         });
     }
     report
+}
+
+
+/// Clone of `mesh` with official body-shape morphs applied to bind positions.
+/// Normals are left unchanged (offset direction stays the rest normal).
+pub fn mesh_with_body_shape(mesh: &SkinnedMeshData, weights: &[(String, f32)]) -> SkinnedMeshData {
+    let mut shaped = mesh.clone();
+    shaped.positions = apply_morph_bind_positions(mesh, weights);
+    shaped
+}
+
+/// Rebuild the accepted r3 left-thigh lattice (8×7×3 hex, 168 particles)
+/// from a mesh after official body-shape weights are applied. The default
+/// [`build_front_thigh_region`] path is unchanged: call that on an unshaped
+/// mesh for p002-soft-r3. This is not clothing and not a second solver.
+pub fn build_front_thigh_region_shaped(
+    skeleton: &Skeleton,
+    physics: &PhysicsDefinition,
+    mesh: &SkinnedMeshData,
+    shape_weights: &[(String, f32)],
+) -> Option<SoftRegionDef> {
+    let shaped = mesh_with_body_shape(mesh, shape_weights);
+    build_front_thigh_region(skeleton, physics, &shaped)
 }
 
 /// Public re-export so callers can name the morph-target type without

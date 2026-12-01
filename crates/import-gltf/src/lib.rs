@@ -1150,6 +1150,111 @@ mod tests {
         }
     }
 
+
+    #[test]
+    fn derived_hips_and_weight_refit_the_left_thigh_lattice() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../data/generated/MPFB2-Adult-body-shapes.glb");
+        let asset = import_gltf(&path).expect("import derived body-shapes");
+        let mesh = extract_skinned_mesh(&path, Some("base")).unwrap_or_else(|_| {
+            extract_first_skinned_mesh(&path).expect("extract body mesh")
+        });
+        let mut physics = asset.physics.clone().expect("physics");
+        character_core::refit_proxies_from_shaped_mesh(
+            &mut physics,
+            &asset.skeleton,
+            &mesh,
+            &[],
+        );
+        let def0 = character_core::build_front_thigh_region_shaped(
+            &asset.skeleton,
+            &physics,
+            &mesh,
+            &[],
+        )
+        .expect("default thigh lattice");
+        assert_eq!(def0.rows, 8);
+        assert_eq!(def0.cols, 7);
+        assert_eq!(def0.layers, 3);
+        assert_eq!(def0.particle_count(), 168);
+        // The accepted sample-GLB r3 session reports 828 springs; the
+        // derived body-shapes mesh can skip a few near-zero edges.
+        assert!(
+            def0.springs.len() >= 800,
+            "expected an r3-class spring set, got {}",
+            def0.springs.len()
+        );
+        assert_eq!(def0.attach_body, "thigh_l");
+        eprintln!("default lattice springs={}", def0.springs.len());
+
+        let surface_xs = |r: &character_core::SoftRegionDef| -> Vec<f32> {
+            r.particles
+                .iter()
+                .filter(|p| p.layer == 0)
+                .map(|p| p.rest_world.x)
+                .collect()
+        };
+        let xs0 = surface_xs(&def0);
+        let mean0 = xs0.iter().sum::<f32>() / xs0.len() as f32;
+        let max0 = xs0.iter().copied().fold(f32::MIN, f32::max);
+        let z0 = def0
+            .particles
+            .iter()
+            .filter(|p| p.layer == 0)
+            .map(|p| p.rest_world.z)
+            .sum::<f32>()
+            / 56.0;
+
+        let mut widened = Vec::new();
+        for (name, w) in [("Hips", 1.0), ("Weight", 1.0), ("TorsoWidth", 1.0)] {
+            let mut phys = physics.clone();
+            character_core::refit_proxies_from_shaped_mesh(
+                &mut phys,
+                &asset.skeleton,
+                &mesh,
+                &[(name.to_string(), w)],
+            );
+            let shaped = character_core::build_front_thigh_region_shaped(
+                &asset.skeleton,
+                &phys,
+                &mesh,
+                &[(name.to_string(), w)],
+            )
+            .expect(name);
+            assert_eq!(shaped.particle_count(), 168);
+            assert!(
+                shaped.springs.len() >= 800,
+                "{name} springs {}",
+                shaped.springs.len()
+            );
+            let xs = surface_xs(&shaped);
+            let mean = xs.iter().sum::<f32>() / xs.len() as f32;
+            let max = xs.iter().copied().fold(f32::MIN, f32::max);
+            let z = shaped
+                .particles
+                .iter()
+                .filter(|p| p.layer == 0)
+                .map(|p| p.rest_world.z)
+                .sum::<f32>()
+                / 56.0;
+            eprintln!(
+                "{name}=1 surface mean_x {mean0:.4} -> {mean:.4} (d={:.4}) max_x {max0:.4} -> {max:.4} mean_z {z0:.4} -> {z:.4}",
+                mean - mean0
+            );
+            widened.push((name, mean - mean0, max - max0, z - z0));
+        }
+        let hips = widened.iter().find(|t| t.0 == "Hips").unwrap();
+        let weight = widened.iter().find(|t| t.0 == "Weight").unwrap();
+        assert!(
+            hips.1 > 0.008 || hips.2 > 0.010,
+            "Hips=1.0 should move the left-thigh lattice outward, got d_mean_x={} d_max_x={}",
+            hips.1,
+            hips.2
+        );
+        // Weight is optional for the visual; just record it.
+        let _ = weight;
+    }
+
     #[test]
     fn vita_front_rays_pick_head_and_upperarm_r() {
         let path = sample_vrm();

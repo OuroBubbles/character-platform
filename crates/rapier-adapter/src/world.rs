@@ -559,19 +559,85 @@ impl SimWorld {
         self.probe = Some(probe);
     }
 
+
+    /// Remove every attached soft/cloth lattice and the kinematic probe.
+    /// Rigid skeleton bodies, joints, and collision proxies are left in place.
+    pub fn clear_soft_regions(&mut self) {
+        if let Some(h) = self.probe.take() {
+            self.bodies.remove(
+                h,
+                &mut self.islands,
+                &mut self.colliders,
+                &mut self.impulse_joints,
+                &mut self.multibody_joints,
+                true,
+            );
+        }
+        for h in self.soft_particles.drain(..) {
+            self.bodies.remove(
+                h,
+                &mut self.islands,
+                &mut self.colliders,
+                &mut self.impulse_joints,
+                &mut self.multibody_joints,
+                true,
+            );
+        }
+        self.soft_attach_joints.clear();
+        self.soft_region_offsets.clear();
+        for c in self.skull_proxy_colliders.drain(..) {
+            self.colliders.remove(
+                c,
+                &mut self.islands,
+                &mut self.bodies,
+                true,
+            );
+        }
+        self.skull_host = None;
+        self.soft_substeps = 0;
+    }
+
     /// Attach a local soft-tissue lattice to an existing body proxy.
     /// Particles are dynamic Rapier balls with spring joints; they are not
     /// entered into `body_handles`, so the rigid skeleton snapshot is unchanged.
+    /// Particles spawn at authored `rest_world` so the accepted p002-soft-r3
+    /// / soft_thigh first-attach path stays bit-identical.
     pub fn attach_soft_region(&mut self, region: &character_core::SoftRegionDef) {
+        self.attach_soft_region_inner(region, false);
+    }
+
+    /// Like [`attach_soft_region`], but particles spawn in the current
+    /// attach-body frame so a mid-session lattice replace sits on the
+    /// standing thigh instead of snapping to bind rest.
+    pub fn attach_soft_region_at_current_pose(&mut self, region: &character_core::SoftRegionDef) {
+        self.attach_soft_region_inner(region, true);
+    }
+
+    fn attach_soft_region_inner(
+        &mut self,
+        region: &character_core::SoftRegionDef,
+        at_current_pose: bool,
+    ) {
         use character_core::math::Vec3 as GVec3;
         let Some(&host) = self.body_handles.get(&region.attach_body) else {
             return;
         };
         let base = self.soft_particles.len();
         self.soft_region_offsets.push(base);
+        let host_now = if at_current_pose {
+            self.bodies.get(host).map(|rb| {
+                let (tr, rot) = crate::convert::transform_from_iso(rb.position());
+                character_core::math::Transform3::from_translation_rotation(tr, rot)
+            })
+        } else {
+            None
+        };
         for p in &region.particles {
+            let spawn = host_now
+                .map(|tf| tf.transform_point(p.body_anchor_local))
+                .unwrap_or(p.rest_world);
             let mut rb = RigidBodyBuilder::dynamic()
-                .translation(vector![p.rest_world.x, p.rest_world.y, p.rest_world.z])
+                .translation(vector![spawn.x, spawn.y, spawn.z])
                 .linear_damping(if region.collide_with_body { 4.5 } else { 6.0 })
                 .angular_damping(8.0)
                 .lock_rotations()
