@@ -12,3 +12,8 @@ A third practice character, official Blender Studio Rain (CC-BY, not CC0),
 is the derived runtime `../generated/Rain.glb`. It is not stored in this
 samples folder and does not replace Vita or MPFB2. See
 `../generated/LICENSE-Rain.txt` for the required credit.
+
+A fourth practice character, official Microsoft Rocketbox Male_Adult_04 (MIT),
+is the derived runtime `../generated/Rocketbox-Male_Adult_04.glb`. It is not
+stored in this samples folder and does not replace Vita, MPFB2, or Rain. See
+`../generated/LICENSE-Rocketbox-Male_Adult_04.txt` for the MIT copyright notice.

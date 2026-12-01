@@ -33,6 +33,7 @@ mod view_blend;
 mod view_events;
 mod view_face_refit;
 mod view_rain;
+mod view_rocketbox;
 mod bitmap_font;
 
 use std::path::PathBuf;
@@ -817,6 +818,38 @@ fn main() -> Result<()> {
                 out = PathBuf::from("/workspace/character-platform-preview-p001-view-rain-scratch");
             }
             view_rain::run(view_rain::RainViewOptions {
+                asset,
+                out,
+                render,
+            })
+        }
+        "view-rocketbox" | "rocketbox" => {
+            let mut out = PathBuf::from("/workspace/character-platform-preview-p001-view-rocketbox-scratch");
+            let mut asset = view_rocketbox::default_rocketbox_asset();
+            let mut capture = false;
+            let mut render = true;
+            while let Some(a) = args.next() {
+                match a.as_str() {
+                    "--out" => out = PathBuf::from(args.next().context("--out needs a path")?),
+                    "--asset" => asset = PathBuf::from(args.next().context("--asset needs a path")?),
+                    "--capture" => capture = true,
+                    "--no-render" => render = false,
+                    "-h" | "--help" => {
+                        print_help();
+                        return Ok(());
+                    }
+                    other => bail!("unknown argument: {other}"),
+                }
+            }
+            let _ = capture;
+            // Default --out is scratch. Official stills use an explicit
+            // --out /workspace/character-platform-preview-p001-view-rocketbox.
+            if !std::env::args().any(|a| a == "--out")
+                && out.ends_with("p001-view-rocketbox")
+            {
+                out = PathBuf::from("/workspace/character-platform-preview-p001-view-rocketbox-scratch");
+            }
+            view_rocketbox::run(view_rocketbox::RocketboxViewOptions {
                 asset,
                 out,
                 render,
@@ -3701,6 +3734,7 @@ fn print_help() {
          view-events  Stage 5 first cut: named interaction events on the accepted arm_wave timeline (`view-live --events`). Markers at mid 0.45s and peak 0.90s. Space play/pause, 0/R reset, M mid, P peak; crossing a marker fires a visible lighting + cue change. --capture injects the same EventedTimeline::seek_mark / reset APIs (default out p005-events-scratch; official stills only under p005-events).\n\
          view-face-refit  Refit MPFB2 eyes, teeth, and brows when an official head/face shape is applied (`view-live --face-refit`). Loads the derived face-shapes GLB (not the body-shapes asset used by view-body). [ ] cycle HeadTransUp and other official head targets, T toggles the refit for an honest before/after; F face close-up. --capture injects the same BodyShape + FaceAccessoryRefit APIs (default out p001-view-face-refit-r2-scratch; official stills only under p001-view-face-refit-r2; do not overwrite p001-view-face-refit).\n\
          view-rain        Third character sample: official Blender Studio Rain (CC-BY) derived GLB. Rest stills, optional official-bone arm pose. Default out p001-view-rain-scratch; official stills only under p001-view-rain.\n\
+         view-rocketbox   Fourth character sample: official Microsoft Rocketbox Male_Adult_04 (MIT) derived GLB. Rest stills, optional official-bone arm pose. Default out p001-view-rocketbox-scratch; official stills only under p001-view-rocketbox.\n\
 
          view-morph  live named morph/expression weights (`view-live --morph-mode`). --morph NAME, --capture writes stills (default out p001-view-morph-scratch; do not overwrite accepted folders).\n\
          view-pick  live click-to-pick a bone (`view-live --pick`). Ctrl+LMB ray/hit; --capture writes stills (default out p001-view-pick-scratch; do not overwrite accepted folders).\n\

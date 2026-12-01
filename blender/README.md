@@ -167,3 +167,24 @@ scripts/export-rain.sh
 ```
 
 Required credit and provenance: `../data/generated/LICENSE-Rain.txt`.
+
+## Rocketbox Male_Adult_04 (official Microsoft Rocketbox avatar, MIT)
+
+One-way export of the official adult FBX
+`Assets/Avatars/Adults/Male_Adult_04/Export/Male_Adult_04_facial.fbx`
+to a runtime GLB. Official textures are remapped from the 3ds Max temp
+paths in the FBX. This never overwrites Vita, MPFB2, or Rain samples,
+sources, or derived files.
+
+```bash
+# Official textures live in the gitignored cache:
+#   tools/blender-cache/rocketbox/Male_Adult_04/Textures/
+# Source: https://github.com/microsoft/Microsoft-Rocketbox
+# License: MIT, Copyright (c) 2020 Microsoft
+
+scripts/export-rocketbox.sh
+# writes data/generated/Rocketbox-Male_Adult_04.glb
+#     and data/generated/Rocketbox-Male_Adult_04.report.json
+```
+
+Required license text and provenance: `../data/generated/LICENSE-Rocketbox-Male_Adult_04.txt`.

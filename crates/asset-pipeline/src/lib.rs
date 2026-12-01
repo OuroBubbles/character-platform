@@ -350,6 +350,7 @@ fn make_id(origin: CatalogOrigin, path: &Path) -> String {
         (CatalogOrigin::Generated, "MPFB2-Adult-from-fbx", _) => "mpfb2-from-fbx".into(),
         (CatalogOrigin::Generated, "MPFB2-Adult-from-blend", _) => "mpfb2-from-blend".into(),
         (CatalogOrigin::Generated, "Rain", _) => "rain".into(),
+        (CatalogOrigin::Generated, "Rocketbox-Male_Adult_04", _) => "rocketbox-male-adult-04".into(),
         (CatalogOrigin::Source, "MPFB2-Adult", "fbx") => "mpfb2-source-fbx".into(),
         (CatalogOrigin::Source, "MPFB2-Adult", "blend") => "mpfb2-source-blend".into(),
         (CatalogOrigin::Source, _, _) => format!("source-{stem}.{ext}"),
@@ -490,6 +491,7 @@ mod tests {
             "mpfb2-source-fbx",
             "mpfb2-source-blend",
             "rain",
+            "rocketbox-male-adult-04",
         ] {
             assert!(ids.contains(&want), "missing {want} in {ids:?}");
         }
@@ -506,6 +508,25 @@ mod tests {
         );
         assert_ne!(
             rain.capability,
+            Some(character_core::AssetCapability::AdvancedPhysics)
+        );
+        let rb = cat
+            .entries
+            .iter()
+            .find(|e| e.id == "rocketbox-male-adult-04")
+            .unwrap();
+        assert_eq!(rb.kind, AssetKind::Gltf);
+        assert_eq!(rb.origin, CatalogOrigin::Generated);
+        assert_eq!(rb.display_name, "Rocketbox-Male_Adult_04.glb");
+        assert!(
+            rb.capability == Some(character_core::AssetCapability::Skinned)
+                || rb.capability == Some(character_core::AssetCapability::Animated)
+                || rb.capability == Some(character_core::AssetCapability::Interactive),
+            "Rocketbox grade {:?}",
+            rb.capability
+        );
+        assert_ne!(
+            rb.capability,
             Some(character_core::AssetCapability::AdvancedPhysics)
         );
         let vita = cat.entries.iter().find(|e| e.id == "vita").unwrap();

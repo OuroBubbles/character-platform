@@ -5,7 +5,7 @@
 //! their original bone names so skinning can still match glTF node `Name`s.
 //! Roles are resolved from, in order:
 //!   1. a VRM 0.x / 1.0 `humanoid.humanBones` table (node index → role)
-//!   2. well-known bone name aliases (MPFB2, UniVRM/VRoid `J_Bip_*`, CloudRig/Rain `DEF-*`, …)
+//!   2. well-known bone name aliases (MPFB2, UniVRM/VRoid `J_Bip_*`, CloudRig/Rain `DEF-*`, Rocketbox `Bip01 *`, …)
 //!
 //! Do not assume a Vita (or other) rig already uses MPFB2 names.
 
@@ -149,6 +149,28 @@ pub const BONE_NAME_TO_ROLE: &[(&str, &str)] = &[
     ("DEF-Thigh1.R", "thigh_r"),
     ("DEF-Shin1.R", "calf_r"),
     ("DEF-Foot.R", "foot_r"),
+
+    // Official Microsoft Rocketbox Bip01 adult rig (spaces in the bone names).
+    ("Bip01 Pelvis", "pelvis"),
+    ("Bip01 Spine", "spine_01"),
+    ("Bip01 Spine1", "spine_02"),
+    ("Bip01 Spine2", "spine_03"),
+    ("Bip01 Neck", "neck_01"),
+    ("Bip01 Head", "head"),
+    ("Bip01 L Clavicle", "clavicle_l"),
+    ("Bip01 L UpperArm", "upperarm_l"),
+    ("Bip01 L Forearm", "lowerarm_l"),
+    ("Bip01 L Hand", "hand_l"),
+    ("Bip01 R Clavicle", "clavicle_r"),
+    ("Bip01 R UpperArm", "upperarm_r"),
+    ("Bip01 R Forearm", "lowerarm_r"),
+    ("Bip01 R Hand", "hand_r"),
+    ("Bip01 L Thigh", "thigh_l"),
+    ("Bip01 L Calf", "calf_l"),
+    ("Bip01 L Foot", "foot_l"),
+    ("Bip01 R Thigh", "thigh_r"),
+    ("Bip01 R Calf", "calf_r"),
+    ("Bip01 R Foot", "foot_r"),
     // VRM role names used as node names
     ("hips", "pelvis"),
     ("spine", "spine_01"),
@@ -252,6 +274,9 @@ pub fn is_scene_ready_bone_name(name: &str) -> bool {
             | "mixamorig_Hips"
             | "DEF-Pelvis"
             | "DEF-Hand.L"
+            | "Bip01"
+            | "Bip01 Pelvis"
+            | "Bip01 L Hand"
     )
 }
 

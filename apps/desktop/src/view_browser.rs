@@ -148,6 +148,13 @@ fn unique_ready_name(entry: &CatalogEntry) -> &'static str {
             .contains("rain")
     {
         unique_bone_name("rain")
+    } else if entry.id == "rocketbox-male-adult-04"
+        || entry
+            .display_name
+            .to_ascii_lowercase()
+            .contains("rocketbox")
+    {
+        unique_bone_name("rocketbox")
     } else {
         unique_bone_name("mpfb2")
     }
@@ -156,7 +163,7 @@ fn unique_ready_name(entry: &CatalogEntry) -> &'static str {
 fn any_character_present(names: &Query<&Name>) -> bool {
     names.iter().any(|n| {
         let s = n.as_str();
-        s == "J_Bip_C_Hips" || s == "pelvis" || s == "DEF-Pelvis"
+        s == "J_Bip_C_Hips" || s == "pelvis" || s == "DEF-Pelvis" || s == "Bip01 Pelvis"
     })
 }
 

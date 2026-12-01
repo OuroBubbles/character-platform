@@ -59,7 +59,7 @@ cargo test --workspace --exclude character-bevy-adapter --exclude character-desk
 
 ## Assets
 
-Sample and derived character files are clearly open assets only. Vita and MPFB2 in `data/samples/` are CC0. Official Blender Studio Rain (CC-BY) is a derived runtime GLB in `data/generated/Rain.glb`; see `data/generated/LICENSE-Rain.txt` for the required credit. See `data/samples/README.md`.
+Sample and derived character files are clearly open assets only. Vita and MPFB2 in `data/samples/` are CC0. Official Blender Studio Rain (CC-BY) is a derived runtime GLB in `data/generated/Rain.glb`; see `data/generated/LICENSE-Rain.txt` for the required credit. See `data/samples/README.md`. Official Microsoft Rocketbox Male_Adult_04 (MIT, Copyright (c) 2020 Microsoft) is a derived runtime GLB in `data/generated/Rocketbox-Male_Adult_04.glb`; see `data/generated/LICENSE-Rocketbox-Male_Adult_04.txt`.
 
 ## What this repo does not do
 
