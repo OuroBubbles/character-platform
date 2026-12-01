@@ -966,6 +966,45 @@ mod tests {
         );
     }
 
+    #[test]
+    fn mpfb2_arm_wave_events_fire_on_seek_cross() {
+        let asset = import_gltf(&sample_glb()).expect("import");
+        let clip = asset.animation("arm_wave").cloned().expect("arm_wave");
+        let mut session = character_core::EventedTimeline::from_clip(clip);
+        let hb = asset.skeleton.find_by_name("hand_l").unwrap().id;
+        let rest_y = session.sample(&asset.skeleton).worlds[hb.index()].translation.y;
+        assert!(!session.events().any_fired());
+        assert_eq!(session.events().lighting_id(), "studio");
+
+        let (ok, newly) = session.seek_mark("mid");
+        assert!(ok);
+        let mid_y = session.sample(&asset.skeleton).worlds[hb.index()].translation.y;
+        assert_eq!(newly.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["mid"]);
+        assert!(session.events().is_fired("mid") && !session.events().is_fired("peak"));
+        assert_eq!(session.events().lighting_id(), "warm-side");
+        assert!(
+            mid_y > rest_y + 0.08,
+            "seek mid must be the accepted mid raise, rest={rest_y} mid={mid_y}"
+        );
+
+        let (ok, newly) = session.seek_mark("peak");
+        assert!(ok);
+        let peak_y = session.sample(&asset.skeleton).worlds[hb.index()].translation.y;
+        assert_eq!(newly.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["peak"]);
+        assert!(session.events().is_fired("mid") && session.events().is_fired("peak"));
+        assert_eq!(session.events().lighting_id(), "cool-peak");
+        assert!(
+            (peak_y - 1.354).abs() < 0.01,
+            "seek peak must stay the accepted full raise, y={peak_y}"
+        );
+        assert!(peak_y - rest_y > 0.25);
+
+        session.reset();
+        assert!(!session.events().any_fired());
+        assert!((session.time() - 0.0).abs() < 1e-6);
+        assert_eq!(session.events().lighting_id(), "studio");
+    }
+
     fn sample_writeback_glb() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../data/generated/MPFB2-Adult-arm-wave.glb")
