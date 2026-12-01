@@ -14,6 +14,7 @@ character-bevy-adapter.workspace = true
 character-rapier-adapter.workspace = true
 character-controller.workspace = true
 character-recording.workspace = true
+character-asset-pipeline.workspace = true
 bevy.workspace = true
 glam.workspace = true
 anyhow.workspace = true

@@ -82,3 +82,40 @@ RGB-only skin, and the glTF file would be written `alphaMode: BLEND` +
 brows, and teeth keep blended alpha. The accepted sample is left
 untouched; the Bevy preview path applies the same correction at load time
 so the original `MPFB2-Adult.glb` displays correctly without a re-export.
+
+The converter and source-export wrappers default to the **official binary**:
+
+```bash
+# Official executable (use this). `/workspace/tools/blender` is a *directory* symlink.
+export CHARACTER_BLENDER=/workspace/tools/blender-4.5.17-linux-x64/blender
+```
+
+## Retained .blend / .fbx sources and one-way conversion
+
+Does **not** edit `data/samples/MPFB2-Adult.glb`. Recreates the same official
+adult-female macros, packs textures, and writes retained sources plus
+standardized GLBs.
+
+```bash
+scripts/export-mpfb2-adult-sources.sh
+# writes data/sources/MPFB2-Adult.blend and data/sources/MPFB2-Adult.fbx
+
+scripts/convert-to-glb.sh data/sources/MPFB2-Adult.fbx \
+  data/generated/MPFB2-Adult-from-fbx.glb
+scripts/convert-to-glb.sh data/sources/MPFB2-Adult.blend \
+  data/generated/MPFB2-Adult-from-blend.glb
+```
+
+`blender/convert_to_glb.py` is the headless one-way converter invoked as
+`blender --background --python`. It applies the opaque-map material fix
+(body/tongue OPAQUE + backface cull; eyes, lashes, brows, and teeth stay
+blended so the cornea/highlight is not painted as a pale disc) and writes
+an inspection report (`*.report.json`) covering bones, skinning, materials,
+morphs, animations, and any manual-fix boundary.
+
+The desktop command `view-import` (alias `view-live --import`) classifies
+the source in the Bevy-free `character-asset-pipeline` crate, spawns this
+official Blender binary only for `.blend` / `.fbx`, then loads the resulting
+GLB in the existing viewer. Blender is not embedded; there is no realtime
+sync.
+

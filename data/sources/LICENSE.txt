@@ -1,0 +1,13 @@
+CC0 1.0 Universal — retained MPFB2-Adult sources
+
+MPFB2-Adult.blend and MPFB2-Adult.fbx are CC0 derivatives of official
+MakeHuman / MPFB2 2.0.18 adult-female macros and official CC0 MakeHuman
+system assets (skin, high-poly eyes, teeth, brows, lashes, tongue).
+
+They are not a new character and were not made by editing the accepted
+runtime sample data/samples/MPFB2-Adult.glb.
+
+The same lineage, FAQs, and phenotype values are documented in
+../samples/LICENSE-MPFB2-Adult.txt and README.md in this directory.
+
+MPFB2 the plugin is GPL and is not redistributed here.

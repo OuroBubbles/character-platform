@@ -1392,6 +1392,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 
 [[package]]
+name = "character-asset-pipeline"
+version = "0.1.0"
+dependencies = [
+ "character-core",
+ "character-import-gltf",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "character-bevy-adapter"
 version = "0.1.0"
 dependencies = [
@@ -1430,6 +1441,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bevy",
+ "character-asset-pipeline",
  "character-bevy-adapter",
  "character-controller",
  "character-core",

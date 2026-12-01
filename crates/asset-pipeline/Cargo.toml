@@ -1,0 +1,15 @@
+[package]
+name = "character-asset-pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Bevy-free source classification and one-way Blender conversion to standardized GLB."
+
+[dependencies]
+character-core.workspace = true
+character-import-gltf.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

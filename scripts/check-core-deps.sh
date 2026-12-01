@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-crates=(character-core character-import-gltf character-controller character-recording)
+crates=(character-core character-import-gltf character-controller character-recording character-asset-pipeline)
 fail=0
 for crate in "${crates[@]}"; do
   tree=$(cargo tree -p "$crate" --prefix none --edges normal)

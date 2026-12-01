@@ -1,0 +1,374 @@
+{
+  "source_path": "/workspace/character-platform/data/sources/MPFB2-Adult.blend",
+  "source_type": "blend",
+  "source_bytes": 11217880,
+  "output_path": "/workspace/character-platform/data/generated/MPFB2-Adult-from-blend.glb",
+  "output_bytes": 8807104,
+  "blender": "4.5.17 LTS",
+  "converted_at": "2026-12-01T14:48:53.566855+00:00",
+  "material_fix": {
+    "opaque": [
+      "Human.body",
+      "Human.tongue01",
+      "Material"
+    ],
+    "keep_blend": [
+      "Human.eyebrow001",
+      "Human.eyelashes01",
+      "Human.high-poly",
+      "Human.teeth_base"
+    ]
+  },
+  "scene_before_export": {
+    "armatures": [
+      {
+        "name": "Human.rig",
+        "bones": [
+          "Root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "clavicle_l",
+          "upperarm_l",
+          "lowerarm_l",
+          "hand_l",
+          "index_01_l",
+          "index_02_l",
+          "index_03_l",
+          "middle_01_l",
+          "middle_02_l",
+          "middle_03_l",
+          "pinky_01_l",
+          "pinky_02_l",
+          "pinky_03_l",
+          "ring_01_l",
+          "ring_02_l",
+          "ring_03_l",
+          "thumb_01_l",
+          "thumb_02_l",
+          "thumb_03_l",
+          "clavicle_r",
+          "upperarm_r",
+          "lowerarm_r",
+          "hand_r",
+          "index_01_r",
+          "index_02_r",
+          "index_03_r",
+          "middle_01_r",
+          "middle_02_r",
+          "middle_03_r",
+          "pinky_01_r",
+          "pinky_02_r",
+          "pinky_03_r",
+          "ring_01_r",
+          "ring_02_r",
+          "ring_03_r",
+          "thumb_01_r",
+          "thumb_02_r",
+          "thumb_03_r",
+          "neck_01",
+          "head",
+          "thigh_l",
+          "calf_l",
+          "foot_l",
+          "ball_l",
+          "thigh_r",
+          "calf_r",
+          "foot_r",
+          "ball_r"
+        ],
+        "bone_count": 53
+      }
+    ],
+    "bone_count": 53,
+    "bone_names": [
+      "Root",
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "clavicle_l",
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "clavicle_r",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "neck_01",
+      "head",
+      "thigh_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "thigh_r",
+      "calf_r",
+      "foot_r",
+      "ball_r"
+    ],
+    "meshes": [
+      {
+        "name": "Human",
+        "verts": 13380,
+        "modifiers": [
+          "ARMATURE"
+        ],
+        "skinned": true,
+        "vertex_groups": 204,
+        "shape_keys": [],
+        "materials": [
+          "Human.body"
+        ]
+      },
+      {
+        "name": "Human.eyebrow001",
+        "verts": 124,
+        "modifiers": [],
+        "skinned": false,
+        "vertex_groups": 0,
+        "shape_keys": [],
+        "materials": [
+          "Human.eyebrow001"
+        ]
+      },
+      {
+        "name": "Human.eyelashes01",
+        "verts": 250,
+        "modifiers": [],
+        "skinned": false,
+        "vertex_groups": 0,
+        "shape_keys": [],
+        "materials": [
+          "Human.eyelashes01"
+        ]
+      },
+      {
+        "name": "Human.high-poly",
+        "verts": 1064,
+        "modifiers": [],
+        "skinned": false,
+        "vertex_groups": 0,
+        "shape_keys": [],
+        "materials": [
+          "Human.high-poly"
+        ]
+      },
+      {
+        "name": "Human.teeth_base",
+        "verts": 3868,
+        "modifiers": [],
+        "skinned": false,
+        "vertex_groups": 0,
+        "shape_keys": [],
+        "materials": [
+          "Human.teeth_base"
+        ]
+      },
+      {
+        "name": "Human.tongue01",
+        "verts": 226,
+        "modifiers": [],
+        "skinned": false,
+        "vertex_groups": 0,
+        "shape_keys": [],
+        "materials": [
+          "Human.tongue01"
+        ]
+      }
+    ],
+    "materials": [
+      {
+        "name": "Human.body",
+        "blend_method": "HASHED",
+        "has_image_texture": true
+      },
+      {
+        "name": "Human.eyebrow001",
+        "blend_method": "HASHED",
+        "has_image_texture": true
+      },
+      {
+        "name": "Human.eyelashes01",
+        "blend_method": "HASHED",
+        "has_image_texture": true
+      },
+      {
+        "name": "Human.high-poly",
+        "blend_method": "HASHED",
+        "has_image_texture": true
+      },
+      {
+        "name": "Human.teeth_base",
+        "blend_method": "HASHED",
+        "has_image_texture": true
+      },
+      {
+        "name": "Human.tongue01",
+        "blend_method": "HASHED",
+        "has_image_texture": true
+      },
+      {
+        "name": "Material",
+        "blend_method": "HASHED",
+        "has_image_texture": false
+      }
+    ],
+    "actions": [],
+    "canonical_bones_present": {
+      "upperarm_l": true,
+      "lowerarm_l": true,
+      "hand_l": true,
+      "pelvis_or_hips": true
+    }
+  },
+  "glb": {
+    "mesh_count": 6,
+    "material_count": 6,
+    "materials": [
+      {
+        "name": "Human.body",
+        "alphaMode": "OPAQUE",
+        "doubleSided": false,
+        "has_baseColorTexture": true
+      },
+      {
+        "name": "Human.eyebrow001",
+        "alphaMode": "BLEND",
+        "doubleSided": true,
+        "has_baseColorTexture": true
+      },
+      {
+        "name": "Human.eyelashes01",
+        "alphaMode": "BLEND",
+        "doubleSided": true,
+        "has_baseColorTexture": true
+      },
+      {
+        "name": "Human.high-poly",
+        "alphaMode": "BLEND",
+        "doubleSided": true,
+        "has_baseColorTexture": true
+      },
+      {
+        "name": "Human.teeth_base",
+        "alphaMode": "BLEND",
+        "doubleSided": true,
+        "has_baseColorTexture": true
+      },
+      {
+        "name": "Human.tongue01",
+        "alphaMode": "OPAQUE",
+        "doubleSided": false,
+        "has_baseColorTexture": true
+      }
+    ],
+    "skin_count": 1,
+    "skin_joint_count": 53,
+    "skin_joint_names": [
+      "Root",
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "clavicle_l",
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "clavicle_r",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "neck_01",
+      "head",
+      "thigh_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "thigh_r",
+      "calf_r",
+      "foot_r",
+      "ball_r"
+    ],
+    "animation_count": 0,
+    "animation_names": [],
+    "morph_names": [],
+    "image_count": 6,
+    "texture_count": 6
+  },
+  "checks": {
+    "has_armature": true,
+    "has_skinning": true,
+    "has_textures": true,
+    "canonical_upperarm_l": true,
+    "morph_count": 0,
+    "animation_count": 0
+  },
+  "manual_fix_boundary": [],
+  "notes": [
+    "External one-way Blender conversion. Blender is not embedded in the desktop app.",
+    "Original source file was not modified.",
+    "Opaque-map Alpha was disconnected before glTF export (lashes/brows/teeth stay blended).",
+    "Visual similarity to the accepted MPFB2-Adult.glb is the bar, not pixel identity."
+  ]
+}

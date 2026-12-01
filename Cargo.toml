@@ -7,6 +7,7 @@ members = [
     "crates/rapier-adapter",
     "crates/character-controller",
     "crates/recording",
+    "crates/asset-pipeline",
     "apps/desktop",
 ]
 
@@ -24,6 +25,7 @@ character-bevy-adapter = { path = "crates/bevy-adapter" }
 character-rapier-adapter = { path = "crates/rapier-adapter" }
 character-controller = { path = "crates/character-controller" }
 character-recording = { path = "crates/recording" }
+character-asset-pipeline = { path = "crates/asset-pipeline" }
 
 glam = { version = "0.29.3", features = ["serde"] }
 serde = { version = "1.0", features = ["derive"] }
