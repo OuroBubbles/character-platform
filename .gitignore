@@ -1,0 +1,16 @@
+/target
+**/*.rs.bk
+.idea
+.vscode
+*.swp
+.DS_Store
+# local cargo artifacts
+apps/desktop/assets
+# do not commit preview stills (they live next to the repo)
+
+# local Blender / MPFB caches (large official downloads, not source)
+tools/blender-cache/
+tools/blender-userdata/
+
+# Blender install caches live here; do not commit
+/tools/

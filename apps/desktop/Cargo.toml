@@ -1,0 +1,21 @@
+[package]
+name = "character-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Desktop app and Prototype 001 scenario runner."
+
+[dependencies]
+character-core.workspace = true
+character-import-gltf.workspace = true
+character-bevy-adapter.workspace = true
+character-rapier-adapter.workspace = true
+character-controller.workspace = true
+character-recording.workspace = true
+bevy.workspace = true
+glam.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true

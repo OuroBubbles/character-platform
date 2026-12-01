@@ -1,0 +1,13 @@
+[package]
+name = "character-controller"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "In-house PD / active-ragdoll controller. No Bevy or Rapier dependency."
+
+[dependencies]
+character-core.workspace = true
+glam.workspace = true
+serde.workspace = true

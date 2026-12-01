@@ -1,0 +1,31 @@
+Bundled character model
+=======================
+
+File: Vita.vrm
+Title: Vita (VRoid Studio β Ver AvatarSample_4)
+Author: pixiv Inc. / VRoid Project (copyright waived)
+License: CC0 1.0 Universal
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+Official license statement:
+  https://vroid.pixiv.help/hc/en-us/articles/360014900233
+  https://vroid.pixiv.help/hc/en-us/articles/4402614652569
+
+Obtained from the community mirror:
+  https://github.com/madjin/vrm-samples/blob/master/vroid/beta/Vita.vrm
+
+The file's embedded VRM 0.x meta records licenseName: CC0,
+allowedUserName: Everyone, commercialUssageName: Allow.
+
+This repository is an independent technical prototype and is not
+affiliated with Meshed VR, Virt-A-Mate, pixiv, or VRoid.
+
+
+File: MPFB2-Adult.glb
+Title: MPFB2 adult female body (soft-tissue evaluation)
+License: CC0 1.0 Universal
+  Full provenance, official URLs, and saved license texts:
+    public/models/LICENSE-MPFB2-Adult.txt
+    public/models/licenses/
+  Tools: MPFB2 (GPL tool; assets/exports CC0) + official
+  "MakeHuman system assets" pack (CC0). See the file above.

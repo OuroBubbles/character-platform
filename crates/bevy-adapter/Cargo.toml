@@ -1,0 +1,20 @@
+[package]
+name = "character-bevy-adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Bevy rendering adapter: load a glTF character and apply core poses."
+
+[dependencies]
+character-core.workspace = true
+bevy.workspace = true
+glam.workspace = true
+
+# MSRV pins (see workspace Cargo.toml). Used transitively via Bevy.
+image.workspace = true
+ordered-float.workspace = true
+uuid.workspace = true
+ruzstd.workspace = true
+built.workspace = true

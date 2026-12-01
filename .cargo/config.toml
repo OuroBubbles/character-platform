@@ -1,0 +1,15 @@
+[build]
+jobs = 2
+
+# Faster iteration and usable physics in dev without a full release build.
+[profile.dev]
+opt-level = 1
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+debug = false
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,505 @@
+//! Official stills for the MPFB2 texture display fix.
+//!
+//! The accepted sample already has the correct CC0 skin and eye textures.
+//! Preview materials that were exported as BLEND + double-sided are corrected
+//! in the Bevy adapter; this viewer captures a same-camera baseline (fix off),
+//! the fixed front view, a side-by-side, and a Vita no-regression still.
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use bevy::input::mouse::{MouseMotion, MouseWheel};
+use bevy::prelude::*;
+use bevy::render::view::screenshot::{save_to_disk, Screenshot};
+use character_bevy_adapter::{
+    add_preview_scene, apply_skeleton_pose, preview_default_plugins, Accessories,
+    PreviewMaterialFix, SceneReady, P001_HEIGHT, P001_WIDTH,
+};
+use character_core::{Skeleton, SkeletonPose};
+use character_import_gltf::import_gltf;
+use serde::Serialize;
+
+use crate::view_live::{
+    apply_rig_to_camera, bvec3, composite_side_by_side, default_front, is_vita_asset, OrbitRig,
+};
+
+pub struct TextureViewOptions {
+    pub asset: PathBuf,
+    pub vita: PathBuf,
+    pub out: PathBuf,
+    pub capture: bool,
+    pub vita_check: bool,
+}
+
+#[derive(Resource)]
+struct SharedSkeleton(Skeleton);
+
+#[derive(Resource)]
+struct RestPose(SkeletonPose);
+
+#[derive(Resource)]
+struct Rig(OrbitRig);
+
+#[derive(Resource, Clone, Copy)]
+struct FrontRig(OrbitRig);
+
+#[derive(Resource)]
+struct Pointer {
+    orbit_down: bool,
+    pan_down: bool,
+}
+
+#[derive(Resource)]
+struct OutDir(PathBuf);
+
+#[derive(Resource)]
+struct CaptureEnabled(bool);
+
+#[derive(Clone)]
+enum CaptureOp {
+    SetFrontCam,
+    SetFix(bool),
+    Shot(&'static str),
+}
+
+#[derive(Resource)]
+struct CaptureScript {
+    ops: Vec<CaptureOp>,
+    index: usize,
+    wait: u32,
+    phase: CapturePhase,
+    shots: Vec<String>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CapturePhase {
+    Apply,
+    Wait,
+    Shoot,
+    After,
+    DoneWait,
+}
+
+#[derive(Serialize)]
+struct TextureReport {
+    command: String,
+    asset: String,
+    vita: String,
+    method: String,
+    input: String,
+    shots: Vec<String>,
+    notes: Vec<String>,
+}
+
+pub fn run(opts: TextureViewOptions) -> Result<()> {
+    std::fs::create_dir_all(&opts.out)?;
+
+    if opts.vita_check {
+        let vita_path = opts
+            .vita
+            .canonicalize()
+            .unwrap_or_else(|_| opts.vita.clone());
+        anyhow::ensure!(vita_path.exists(), "Vita asset missing: {}", vita_path.display());
+        run_character_session(
+            &vita_path,
+            &opts.out,
+            true,
+            "character-platform — view-textures Vita check",
+            vec![
+                CaptureOp::SetFrontCam,
+                CaptureOp::SetFix(true),
+                CaptureOp::Shot("03-vita-front.png"),
+            ],
+            true,
+        )?;
+        caption(
+            &opts.out.join("03-vita-front.png"),
+            "Vita  —  material fix on (no-regression check)",
+        );
+        return Ok(());
+    }
+
+    let asset_path = opts
+        .asset
+        .canonicalize()
+        .unwrap_or_else(|_| opts.asset.clone());
+    anyhow::ensure!(asset_path.exists(), "asset missing: {}", asset_path.display());
+
+    run_character_session(
+        &asset_path,
+        &opts.out,
+        opts.capture,
+        "character-platform — view-textures (T toggle material fix, F front, LMB orbit, Esc quit)",
+        vec![
+            CaptureOp::SetFrontCam,
+            CaptureOp::SetFix(false),
+            CaptureOp::Shot("00-baseline-front.png"),
+            CaptureOp::SetFix(true),
+            CaptureOp::Shot("01-fixed-front.png"),
+        ],
+        false,
+    )?;
+
+    if opts.capture {
+        finish_mpfb2_stills(&opts.out);
+        let vita_path = opts
+            .vita
+            .canonicalize()
+            .unwrap_or_else(|_| opts.vita.clone());
+        anyhow::ensure!(vita_path.exists(), "Vita asset missing: {}", vita_path.display());
+        // winit cannot rebuild an event loop in this process (RecreationAttempt).
+        // Official capture therefore relaunches the same binary for the Vita still.
+        let exe = std::env::current_exe().context("current_exe")?;
+        let status = std::process::Command::new(&exe)
+            .arg("view-textures")
+            .arg("--capture")
+            .arg("--vita-check")
+            .arg("--out")
+            .arg(&opts.out)
+            .arg("--vita")
+            .arg(&vita_path)
+            .status()
+            .context("spawn view-textures --vita-check")?;
+        anyhow::ensure!(status.success(), "Vita still capture failed: {status}");
+        write_report(&opts)?;
+        eprintln!("view-textures stills written under {}", opts.out.display());
+    }
+    Ok(())
+}
+
+fn run_character_session(
+    asset_path: &Path,
+    out: &Path,
+    capture: bool,
+    title: &str,
+    script: Vec<CaptureOp>,
+    start_fix_on: bool,
+) -> Result<()> {
+    let imported = import_gltf(asset_path)
+        .with_context(|| format!("import {}", asset_path.display()))?;
+    let skeleton = imported.skeleton;
+    let rest = SkeletonPose::rest(&skeleton);
+    let ground_y = imported.physics.as_ref().map(|p| p.ground_y).unwrap_or(0.0);
+    let vita = is_vita_asset(asset_path);
+    let (eye, look) = default_front(vita);
+    let front = OrbitRig::from_eye_look(eye, look);
+
+    let staged = out.join("_scene.glb");
+    std::fs::copy(asset_path, &staged)
+        .with_context(|| format!("stage {} -> {}", asset_path.display(), staged.display()))?;
+
+    let mut app = App::new();
+    app.add_plugins(preview_default_plugins(
+        title,
+        P001_WIDTH,
+        P001_HEIGHT,
+        out.to_path_buf(),
+    ));
+    add_preview_scene(
+        &mut app,
+        "_scene.glb".to_string(),
+        ground_y,
+        bvec3(front.eye()),
+        bvec3(front.look_at),
+    );
+    let mut fix = PreviewMaterialFix::enabled();
+    fix.set_enabled(start_fix_on);
+    app.insert_resource(fix)
+        .insert_resource(SharedSkeleton(skeleton))
+        .insert_resource(RestPose(rest))
+        .insert_resource(Rig(front))
+        .insert_resource(FrontRig(front))
+        .insert_resource(Pointer {
+            orbit_down: false,
+            pan_down: false,
+        })
+        .insert_resource(OutDir(out.to_path_buf()))
+        .insert_resource(CaptureEnabled(capture))
+        .insert_resource(CaptureScript {
+            ops: script,
+            index: 0,
+            wait: 0,
+            phase: CapturePhase::Apply,
+            shots: Vec::new(),
+        })
+        .add_systems(
+            Update,
+            (
+                handle_mouse,
+                handle_keys,
+                apply_pose_and_camera,
+                drive_capture,
+            )
+                .chain(),
+        );
+
+    if capture {
+        eprintln!(
+            "view-textures capture: injected PreviewMaterialFix::set_enabled through the same API as the live T key (not a human keypress). asset {}",
+            asset_path.display()
+        );
+    } else {
+        eprintln!(
+            "view-textures: T toggles the preview material fix, F front camera, LMB orbit, Esc quits."
+        );
+    }
+    app.run();
+    Ok(())
+}
+
+fn handle_mouse(
+    capture: Res<CaptureEnabled>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    mut motion: EventReader<MouseMotion>,
+    mut wheel: EventReader<MouseWheel>,
+    mut pointer: ResMut<Pointer>,
+    mut rig: ResMut<Rig>,
+) {
+    if capture.0 {
+        motion.clear();
+        wheel.clear();
+        return;
+    }
+    pointer.orbit_down = buttons.pressed(MouseButton::Left)
+        && !buttons.pressed(MouseButton::Right)
+        && !buttons.pressed(MouseButton::Middle);
+    let mut dyaw = 0.0;
+    let mut dpitch = 0.0;
+    let mut pdx = 0.0;
+    let mut pdy = 0.0;
+    for ev in motion.read() {
+        if pointer.orbit_down {
+            dyaw -= ev.delta.x * 0.005;
+            dpitch += ev.delta.y * 0.005;
+        } else if pointer.pan_down {
+            pdx -= ev.delta.x * 0.0025;
+            pdy += ev.delta.y * 0.0025;
+        }
+    }
+    if dyaw != 0.0 || dpitch != 0.0 {
+        rig.0.orbit(dyaw, dpitch);
+    }
+    if pdx != 0.0 || pdy != 0.0 {
+        rig.0.pan(pdx, pdy);
+    }
+    for ev in wheel.read() {
+        let delta = match ev.unit {
+            bevy::input::mouse::MouseScrollUnit::Line => ev.y,
+            bevy::input::mouse::MouseScrollUnit::Pixel => ev.y / 80.0,
+        };
+        if delta != 0.0 {
+            rig.0.dolly(1.0 - delta * 0.08);
+        }
+    }
+}
+
+fn handle_keys(
+    capture: Res<CaptureEnabled>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut fix: ResMut<PreviewMaterialFix>,
+    mut rig: ResMut<Rig>,
+    front: Res<FrontRig>,
+    mut exit: EventWriter<AppExit>,
+) {
+    if keys.just_pressed(KeyCode::Escape) {
+        exit.write(AppExit::Success);
+        return;
+    }
+    if capture.0 {
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyF) {
+        rig.0 = front.0;
+        eprintln!("view-textures: front camera");
+    }
+    if keys.just_pressed(KeyCode::KeyT) {
+        let next = !fix.enabled;
+        fix.set_enabled(next);
+        eprintln!(
+            "view-textures: material fix {}",
+            if next { "on" } else { "off (exported blend as-is)" }
+        );
+    }
+}
+
+fn apply_pose_and_camera(
+    ready: Res<SceneReady>,
+    acc: Res<Accessories>,
+    skeleton: Res<SharedSkeleton>,
+    rest: Res<RestPose>,
+    rig: Res<Rig>,
+    names: Query<(Entity, &Name)>,
+    mut xforms: Query<&mut Transform>,
+    cam: Query<Entity, With<Camera3d>>,
+) {
+    if !ready.0 || !acc.ready {
+        return;
+    }
+    apply_skeleton_pose(&skeleton.0, &rest.0, &names, &mut xforms, &acc);
+    apply_rig_to_camera(&rig.0, &cam, &mut xforms);
+}
+
+fn drive_capture(
+    mut commands: Commands,
+    capture: Res<CaptureEnabled>,
+    ready: Res<SceneReady>,
+    acc: Res<Accessories>,
+    out: Res<OutDir>,
+    front: Res<FrontRig>,
+    mut script: ResMut<CaptureScript>,
+    mut rig: ResMut<Rig>,
+    mut fix: ResMut<PreviewMaterialFix>,
+    mut exit: EventWriter<AppExit>,
+) {
+    if !capture.0 {
+        return;
+    }
+    if script.phase == CapturePhase::DoneWait {
+        if script.wait > 0 {
+            script.wait -= 1;
+            return;
+        }
+        exit.write(AppExit::Success);
+        return;
+    }
+    if script.index >= script.ops.len() {
+        script.phase = CapturePhase::DoneWait;
+        script.wait = 12;
+        return;
+    }
+    match script.phase {
+        CapturePhase::Apply => {
+            while script.index < script.ops.len() {
+                match script.ops[script.index].clone() {
+                    CaptureOp::SetFrontCam => {
+                        rig.0 = front.0;
+                        script.index += 1;
+                    }
+                    CaptureOp::SetFix(enabled) => {
+                        fix.set_enabled(enabled);
+                        eprintln!(
+                            "view-textures: material fix {}",
+                            if enabled { "on" } else { "off (baseline)" }
+                        );
+                        script.index += 1;
+                    }
+                    CaptureOp::Shot(_) => break,
+                }
+            }
+            script.phase = CapturePhase::Wait;
+            script.wait = if script.shots.is_empty() { 20 } else { 14 };
+        }
+        CapturePhase::Wait => {
+            if !ready.0 || !acc.ready {
+                return;
+            }
+            if script.wait > 0 {
+                script.wait -= 1;
+                return;
+            }
+            script.phase = CapturePhase::Shoot;
+        }
+        CapturePhase::Shoot => {
+            if !ready.0 || !acc.ready {
+                return;
+            }
+            let CaptureOp::Shot(name) = script.ops[script.index].clone() else {
+                script.index += 1;
+                script.phase = CapturePhase::Apply;
+                return;
+            };
+            let path = out.0.join(name);
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            commands
+                .spawn(Screenshot::primary_window())
+                .observe(save_to_disk(path));
+            script.shots.push(name.to_string());
+            eprintln!("view-textures shot {name}");
+            script.phase = CapturePhase::After;
+            script.wait = 12;
+        }
+        CapturePhase::After => {
+            if script.wait > 0 {
+                script.wait -= 1;
+                return;
+            }
+            script.index += 1;
+            script.phase = CapturePhase::Apply;
+        }
+        CapturePhase::DoneWait => {}
+    }
+}
+
+fn finish_mpfb2_stills(out: &Path) {
+    caption(
+        &out.join("00-baseline-front.png"),
+        "MPFB2-Adult.glb  —  baseline (exported BLEND + double-sided, fix off)",
+    );
+    caption(
+        &out.join("01-fixed-front.png"),
+        "MPFB2-Adult.glb  —  preview material fix on (opaque skin, blended eyes)",
+    );
+    let _ = composite_side_by_side(
+        &out.join("00-baseline-front.png"),
+        &out.join("01-fixed-front.png"),
+        &out.join("02-compare-baseline-vs-fixed.png"),
+        "baseline (fix off)",
+        "fixed (opaque + cull)",
+    );
+}
+
+fn write_report(opts: &TextureViewOptions) -> Result<()> {
+    let report = TextureReport {
+        command: "view-textures".into(),
+        asset: opts.asset.display().to_string(),
+        vita: opts.vita.display().to_string(),
+        method: "Bevy preview post-load correction in character-bevy-adapter (PreviewMaterialFix). Materials whose baseColor texture has no meaningful alpha are switched from Blend to Opaque with backface cull. The MPFB2 high-poly eye map keeps a transparent cornea/highlight circle, so it stays blended and the iris remains visible. The accepted MPFB2-Adult.glb and Vita.vrm files are not edited. Lashes, brows, teeth, and Vita hair stay blended.".into(),
+        input: "Official stills inject PreviewMaterialFix::set_enabled through the same API as the live T key, not a human keypress (Xvfb, WGPU_BACKEND=gl, LIBGL_ALWAYS_SOFTWARE=1). Camera matches view-switch 02 / default_front T-pose.".into(),
+        shots: vec![
+            "00-baseline-front.png".into(),
+            "01-fixed-front.png".into(),
+            "02-compare-baseline-vs-fixed.png".into(),
+            "03-vita-front.png".into(),
+        ],
+        notes: vec![
+            "Cause: every MPFB2 material was exported alphaMode=BLEND and doubleSided=true. Body and tongue textures are opaque RGB, so Bevy showed back faces and the red interior mouth through the skin as blotchy patches and reddish eyes. The high-poly eye map keeps a transparent cornea/highlight circle and must stay blended so the brown iris remains visible.".into(),
+            "Accepted samples were not modified. Derived body-shape GLB is also corrected at preview time; the Blender export script now tags opaque maps as opaque for future regenerations.".into(),
+            "Do not claim visual parity with VaM/DAZ. Software GL softness is not the old blotchy error.".into(),
+        ],
+    };
+    std::fs::write(
+        opts.out.join("textures-report.json"),
+        serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".into()),
+    )?;
+    Ok(())
+}
+
+fn caption(path: &Path, text: &str) {
+    if !path.exists() {
+        return;
+    }
+    const SCRIPT: &str = r#"
+import sys
+from PIL import Image, ImageDraw, ImageFont
+path, text = sys.argv[1], sys.argv[2]
+im = Image.open(path).convert("RGB")
+bar = 32
+canvas = Image.new("RGB", (im.width, im.height + bar), (28, 30, 36))
+canvas.paste(im, (0, bar))
+draw = ImageDraw.Draw(canvas)
+try:
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16)
+except Exception:
+    font = ImageFont.load_default()
+draw.text((12, 7), text, fill=(235, 235, 235), font=font)
+canvas.save(path)
+"#;
+    let _ = std::process::Command::new("python3")
+        .arg("-c")
+        .arg(SCRIPT)
+        .arg(path)
+        .arg(text)
+        .status();
+}

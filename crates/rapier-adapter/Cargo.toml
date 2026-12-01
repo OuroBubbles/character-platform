@@ -1,0 +1,18 @@
+[package]
+name = "character-rapier-adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Rapier 3D adapter behind the engine-agnostic physics definition."
+
+[dependencies]
+character-core.workspace = true
+character-controller.workspace = true
+character-recording.workspace = true
+glam.workspace = true
+rapier3d.workspace = true
+
+[dev-dependencies]
+character-import-gltf.workspace = true

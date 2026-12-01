@@ -1,0 +1,66 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/import-gltf",
+    "crates/bevy-adapter",
+    "crates/rapier-adapter",
+    "crates/character-controller",
+    "crates/recording",
+    "apps/desktop",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+rust-version = "1.85"
+
+[workspace.dependencies]
+character-core = { path = "crates/core" }
+character-import-gltf = { path = "crates/import-gltf" }
+character-bevy-adapter = { path = "crates/bevy-adapter" }
+character-rapier-adapter = { path = "crates/rapier-adapter" }
+character-controller = { path = "crates/character-controller" }
+character-recording = { path = "crates/recording" }
+
+glam = { version = "0.29.3", features = ["serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+gltf = "1.4.1"
+anyhow = "1.0"
+thiserror = "2.0"
+
+# Pinned for rustc 1.85.1 (rapier 0.27+ has MSRV 1.86; Bevy 0.17+ has MSRV 1.88).
+rapier3d = { version = "0.26.1", default-features = true }
+
+# Bevy 0.16.1 is the newest stable line that lists rust-version 1.85.
+# Features are trimmed to cut compile time and RAM; no audio/UI/sprite stack.
+bevy = { version = "0.16.1", default-features = false, features = [
+    "bevy_asset",
+    "bevy_core_pipeline",
+    "bevy_gltf",
+    "bevy_log",
+    "bevy_pbr",
+    "bevy_render",
+    "bevy_scene",
+    "bevy_state",
+    "bevy_window",
+    "bevy_winit",
+    "hdr",
+    "jpeg",
+    "ktx2",
+    "png",
+    "tonemapping_luts",
+    "x11",
+    "zstd",
+] }
+
+# Transitive crates pinned so a fresh lockfile does not pull a newer MSRV than rustc 1.85.1.
+image = "=0.25.9"
+ordered-float = "=5.4.0"
+uuid = "=1.26.1"
+ruzstd = "=0.8.1"
+built = "=0.8.0"
+

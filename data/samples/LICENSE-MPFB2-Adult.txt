@@ -1,0 +1,94 @@
+Bundled character model
+=======================
+
+File: MPFB2-Adult.glb
+Title: MPFB2 adult female body (soft-tissue evaluation)
+License: CC0 1.0 Universal
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+This glTF/GLB was authored on 2026-11-29 for the vam-lite prototype
+by exporting a MakeHuman / MPFB2 character. It is not a third-party
+download of an unverified mesh; it is a fresh export from official
+CC0 core assets.
+
+----------------------------------------------------------------------------
+Source tools and assets (all opened and saved under public/models/licenses/)
+----------------------------------------------------------------------------
+
+1. MPFB2 (MakeHuman Plugin For Blender)
+   https://github.com/makehumancommunity/mpfb2
+   Downloads used: https://files.makehumancommunity.org/plugins/mpfb2-latest.zip
+     (build info printed by the addon: 20261128)
+   Source code license: GPL-3.0-or-later  (tool only; not redistributed here)
+   Bundled assets and official position on exports: CC0 1.0
+   Saved copies:
+     licenses/mpfb2-LICENSE.md
+     licenses/mpfb2-LICENSE.ASSETS.md
+   Official wording (LICENSE.md, section D): the MakeHuman team makes no
+   claim whatsoever over output such as exports to files (FBX, OBJ, DAE,
+   MHX2...), renderings, screenshots, or saved model files.
+
+2. MakeHuman (same asset lineage)
+   https://github.com/makehumancommunity/makehuman
+   https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md
+   https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md
+   Saved copies:
+     licenses/makehuman-LICENSE.md
+     licenses/makehuman-LICENSE.ASSETS.md
+   FAQ pages opened and saved on 2026-11-29:
+     https://static.makehumancommunity.org/about/license.html
+     https://static.makehumancommunity.org/makehuman/faq/can_i_sell_models_created_with_makehuman.html
+     https://static.makehumancommunity.org/makehuman/faq/are_makehuman_files_free.html
+   Those FAQs state: core assets are CC0; exported models are CC0; they may
+   be used commercially, in closed-source games, without attribution or fee.
+
+3. MakeHuman system assets pack (skins, eyes, teeth, eyebrows, eyelashes,
+   tongue used in this export)
+   Pack title: "MakeHuman system assets" — listed as CC0 on
+     https://static.makehumancommunity.org/assets/assetpacks/
+   File: https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+   Assets actually baked into MPFB2-Adult.glb:
+     skins/young_caucasian_female/young_caucasian_female.mhmat
+     (texture: young_lightskinned_female_diffuse)
+     eyes/high-poly/high-poly.mhclo
+     teeth/teeth_base/teeth_base.mhclo
+     eyebrows/eyebrow001/eyebrow001.mhclo
+     eyelashes/eyelashes01/eyelashes01.mhclo
+     tongue/tongue01/tongue01.mhclo
+   No CC-BY or third-party repository assets were used.
+
+----------------------------------------------------------------------------
+How this file was exported
+----------------------------------------------------------------------------
+
+- Blender 4.5.17 LTS (official linux-x64 tarball,
+  https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz,
+  sha256 b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d)
+- Headless script: scripts/export-mpfb-adult.py
+- MPFB "game_engine" rig (Unreal / Mechanim bone names)
+- Shape keys baked; helper geometry removed; official HM08 body is 13380 verts
+- Textures capped at 1024²
+
+Phenotype (MPFB macro, 0..1):
+  gender = 0.0      (0 = female, 1 = male)
+  age    = 0.55     (landmark: 0.5 = "young" ≈ 25 years, 1.0 = "old" ≈ 90;
+                     0.1875 is the child/young boundary. 0.55 is clearly adult.)
+  muscle = 0.42, weight = 0.56, proportions = 0.55, height = 0.52
+  cupsize = 0.72, firmness = 0.42
+  race: caucasian 1.0
+
+The body is mostly unclothed (basemesh + eyes/teeth/brows/lashes/tongue only)
+so chest, abdomen and hip volume can be evaluated under the tetrahedral
+proxy cages. This is an adult anatomical export for a technical prototype.
+
+----------------------------------------------------------------------------
+What this is not
+----------------------------------------------------------------------------
+
+- Not a DAZ / Virt-A-Mate / HS / KK / .var / .dsf asset
+- Not SMPL-X (non-commercial, no redistribution, no adult use)
+- Not an MB-Lab default library (AGPL)
+- Not a VRoid AvatarSample_A–C preset (those are not CC0)
+
+This repository is an independent technical prototype and is not affiliated
+with the MakeHuman Community, Meshed VR, or Virt-A-Mate.

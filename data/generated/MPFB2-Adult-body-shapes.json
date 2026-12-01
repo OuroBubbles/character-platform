@@ -1,0 +1,81 @@
+{
+  "derived_asset": "/workspace/character-platform/data/generated/MPFB2-Adult-body-shapes.glb",
+  "bytes": 5469500,
+  "source_sample": "data/samples/MPFB2-Adult.glb (untouched; shapekeys were baked in that export)",
+  "macros_rest": {
+    "gender": 0.0,
+    "age": 0.55,
+    "muscle": 0.42,
+    "weight": 0.56,
+    "proportions": 0.55,
+    "height": 0.52,
+    "cupsize": 0.72,
+    "firmness": 0.42,
+    "race": {
+      "asian": 0.0,
+      "caucasian": 1.0,
+      "african": 0.0
+    }
+  },
+  "targets": [
+    {
+      "name": "Weight",
+      "kind": "macro",
+      "source": "MPFB2 macro 'weight'",
+      "rest": 0.56,
+      "value": 1.0,
+      "description": "Official MPFB2 weight macro at 1.0 (heavy) versus the accepted rest value 0.56. Not a uniform scale.",
+      "max_delta_m": 0.02346
+    },
+    {
+      "name": "Cupsize",
+      "kind": "macro",
+      "source": "MPFB2 macro 'cupsize'",
+      "rest": 0.72,
+      "value": 1.0,
+      "description": "Official MPFB2 cupsize macro at 1.0 versus the accepted rest value 0.72.",
+      "max_delta_m": 0.05541
+    },
+    {
+      "name": "TorsoWidth",
+      "kind": "target",
+      "source": "torso/torso-scale-horiz-incr",
+      "rest": 0.0,
+      "value": 1.0,
+      "description": "Official MakeHuman/MPFB2 target torso/torso-scale-horiz-incr at 1.0 (wider torso). Strong front-silhouette change.",
+      "max_delta_m": 0.0342
+    },
+    {
+      "name": "Hips",
+      "kind": "target",
+      "source": "hip/hip-scale-horiz-incr",
+      "rest": 0.0,
+      "value": 1.0,
+      "description": "Official MakeHuman/MPFB2 target hip/hip-scale-horiz-incr at 1.0.",
+      "max_delta_m": 0.0396
+    },
+    {
+      "name": "Stomach",
+      "kind": "target",
+      "source": "stomach/stomach-tone-decr",
+      "rest": 0.0,
+      "value": 1.0,
+      "description": "Official MakeHuman/MPFB2 target stomach/stomach-tone-decr at 1.0 (softer / fuller abdomen).",
+      "max_delta_m": 0.05076
+    }
+  ],
+  "exported_morphs": [
+    "Weight",
+    "Cupsize",
+    "TorsoWidth",
+    "Hips",
+    "Stomach"
+  ],
+  "body_verts": 13380,
+  "notes": [
+    "External one-way Blender + MPFB2 pipeline. Blender is not embedded in the desktop app.",
+    "Shape keys are official MPFB2 macros or official CC0 MakeHuman/MPFB2 targets, sampled against the accepted adult phenotype and stored as 0=rest, 1=named extreme.",
+    "Accessories (eyes/teeth/brows/lashes/tongue) are not refit per shape; physics collision proxies are not updated (Stage 3 leftover).",
+    "Jaw/lip sealing from the accepted baked export is not replayed here."
+  ]
+}
