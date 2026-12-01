@@ -929,6 +929,43 @@ mod tests {
         );
     }
 
+    #[test]
+    fn mpfb2_rest_vs_peak_blend_is_not_a_clip_seek() {
+        let asset = import_gltf(&sample_glb()).expect("import");
+        let clip = asset.animation("arm_wave").unwrap();
+        let rest = clip.sample(&asset.skeleton, 0.0);
+        let mid_clip = clip.sample(&asset.skeleton, character_core::ARM_WAVE_MID);
+        let peak = clip.sample(&asset.skeleton, character_core::ARM_WAVE_PEAK);
+        let mid_blend = character_core::blend_poses(&asset.skeleton, &rest, &peak, 0.5);
+        let hb = asset.skeleton.find_by_name("hand_l").unwrap().id;
+        let rest_y = rest.worlds[hb.index()].translation.y;
+        let blend_y = mid_blend.worlds[hb.index()].translation.y;
+        let peak_y = peak.worlds[hb.index()].translation.y;
+        let clip_mid_y = mid_clip.worlds[hb.index()].translation.y;
+        assert!((peak_y - 1.354).abs() < 0.01, "peak must stay the accepted raise: {peak_y}");
+        assert!(
+            blend_y > rest_y + 0.05 && blend_y < peak_y - 0.05,
+            "0.5 blend hand must sit between rest and peak, rest={rest_y} blend={blend_y} peak={peak_y}"
+        );
+        let err = character_core::max_world_translation_error(&mid_blend, &mid_clip);
+        assert!(
+            err > 0.02,
+            "0.5 rest-vs-peak blend must differ from arm_wave mid seek, err={err} blend_y={blend_y} clip_mid_y={clip_mid_y}"
+        );
+        assert!(
+            character_core::max_world_translation_error(
+                &character_core::blend_poses(&asset.skeleton, &rest, &peak, 0.0),
+                &rest
+            ) < 1e-5
+        );
+        assert!(
+            character_core::max_world_translation_error(
+                &character_core::blend_poses(&asset.skeleton, &rest, &peak, 1.0),
+                &peak
+            ) < 1e-5
+        );
+    }
+
     fn sample_writeback_glb() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../data/generated/MPFB2-Adult-arm-wave.glb")

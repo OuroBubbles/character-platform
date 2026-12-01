@@ -29,6 +29,7 @@ mod view_shape_soft;
 mod view_props;
 mod view_writeback;
 mod view_timeline;
+mod view_blend;
 mod bitmap_font;
 
 use std::path::PathBuf;
@@ -714,6 +715,29 @@ fn main() -> Result<()> {
                 capture,
             })
         }
+        "view-blend" | "blend" => {
+            let mut out = PathBuf::from("/workspace/character-platform-preview-p005-blend-scratch");
+            let mut capture = false;
+            let mut asset = default_asset();
+            while let Some(a) = args.next() {
+                match a.as_str() {
+                    "--out" => out = PathBuf::from(args.next().context("--out needs a path")?),
+                    "--asset" => asset = PathBuf::from(args.next().context("--asset needs a path")?),
+                    "--capture" => capture = true,
+                    "-h" | "--help" => {
+                        print_help();
+                        return Ok(());
+                    }
+                    other => bail!("unknown argument: {other}"),
+                }
+            }
+            protect_blend_out(&mut out);
+            view_blend::run(view_blend::BlendViewOptions {
+                asset,
+                out,
+                capture,
+            })
+        }
         "view-stage" | "stage" => {
             let mut out = PathBuf::from("/workspace/character-platform-preview-p001-stage-scratch");
             let mut capture = false;
@@ -1054,6 +1078,7 @@ fn main() -> Result<()> {
             let mut props_mode = false;
             let mut writeback_mode = false;
             let mut timeline_mode = false;
+            let mut blend_mode = false;
             let mut vis_part: Option<String> = None;
             let mut morph_mode = false;
             let mut morph_name: Option<String> = None;
@@ -1144,6 +1169,10 @@ fn main() -> Result<()> {
                     "--timeline" | "--timeline-mode" | "--view-timeline" => {
                         live = true;
                         timeline_mode = true;
+                    }
+                    "--blend" | "--blend-mode" | "--view-blend" => {
+                        live = true;
+                        blend_mode = true;
                     }
                     "--pick" | "--pick-mode" => {
                         live = true;
@@ -1251,6 +1280,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1311,6 +1342,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1369,6 +1402,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1437,6 +1472,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1503,6 +1540,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1563,6 +1602,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1611,6 +1652,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                 {
@@ -1655,6 +1698,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                 {
@@ -1727,6 +1772,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p001-view-pick-scratch");
                 }
@@ -1800,6 +1847,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1845,6 +1894,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
@@ -1885,6 +1936,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
                     || out.ends_with("p001-view-browser-scratch")
@@ -1900,6 +1953,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-play")
                     || out.ends_with("p001-view-play-scratch")
                 {
@@ -1933,6 +1988,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-play")
@@ -1959,6 +2016,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p003-shape-proxies-scratch");
                 }
@@ -1983,6 +2042,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p003-shape-soft-scratch");
                 }
@@ -2005,6 +2066,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p004-props-scratch");
                 }
@@ -2025,6 +2088,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p005-writeback-scratch");
                 }
@@ -2044,6 +2109,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-live-scratch")
                     || out.ends_with("p001-view-live")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p005-timeline-scratch");
                 }
@@ -2052,6 +2119,24 @@ fn main() -> Result<()> {
                     asset,
                     out,
                     clip: clip_name,
+                    capture,
+                })
+            } else if blend_mode {
+                if !asset_set {
+                    asset = default_asset();
+                }
+                if out.ends_with("p001-view-scratch")
+                    || out.ends_with("p001-view")
+                    || out.ends_with("p001-view-live-scratch")
+                    || out.ends_with("p001-view-live")
+                    || out.ends_with("p005-blend-scratch")
+                {
+                    out = PathBuf::from("/workspace/character-platform-preview-p005-blend-scratch");
+                }
+                protect_blend_out(&mut out);
+                view_blend::run(view_blend::BlendViewOptions {
+                    asset,
+                    out,
                     capture,
                 })
             } else if body_mode {
@@ -2096,6 +2181,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p005-writeback-scratch")
                     || out.ends_with("p005-timeline")
                     || out.ends_with("p005-timeline-scratch")
+                    || out.ends_with("p005-blend")
+                    || out.ends_with("p005-blend-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-view-lights-scratch")
@@ -2361,6 +2448,7 @@ fn protect_record_r2_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-record-r2-scratch");
         }
@@ -2423,6 +2511,7 @@ fn protect_record_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-record-scratch");
         }
@@ -2445,6 +2534,7 @@ fn protect_pick_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-pick-scratch");
         }
@@ -2464,6 +2554,7 @@ fn protect_morph_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-morph-scratch");
         }
@@ -2485,6 +2576,7 @@ fn protect_visibility_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-visibility-scratch");
         }
@@ -2514,6 +2606,7 @@ fn protect_lights_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-lights-scratch");
         }
@@ -2543,6 +2636,7 @@ fn protect_body_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-body-scratch");
         }
@@ -2573,6 +2667,7 @@ fn protect_textures_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-textures-scratch");
         }
@@ -2604,6 +2699,7 @@ fn protect_bust_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-bust-scratch");
         }
@@ -2636,6 +2732,7 @@ fn protect_import_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-import-scratch");
         }
@@ -2672,7 +2769,8 @@ fn protect_shape_proxies_out(out: &mut PathBuf) {
         | "p003-shape-soft" | "p003-shape-soft-scratch"
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
-        | "p005-timeline" | "p005-timeline-scratch" => {
+        | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p003-shape-proxies-scratch");
         }
         _ => {}
@@ -2710,7 +2808,8 @@ fn protect_shape_soft_out(out: &mut PathBuf) {
         | "p003-shape-soft-scratch"
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
-        | "p005-timeline" | "p005-timeline-scratch" => {
+        | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p003-shape-soft-scratch");
         }
         _ => {}
@@ -2748,7 +2847,8 @@ fn protect_props_out(out: &mut PathBuf) {
         | "p003-shape-soft" | "p003-shape-soft-scratch"
         | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
-        | "p005-timeline" | "p005-timeline-scratch" => {
+        | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p004-props-scratch");
         }
         _ => {}
@@ -2781,6 +2881,7 @@ fn protect_browser_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-browser-scratch");
         }
@@ -2806,6 +2907,7 @@ fn protect_stage_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-scratch");
         }
@@ -2831,6 +2933,7 @@ fn protect_stage_pick_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-pick-scratch");
         }
@@ -2859,6 +2962,7 @@ fn protect_stage_project_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-project-scratch");
         }
@@ -2886,6 +2990,7 @@ fn protect_stage_project_r2_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-project-r2-scratch");
         }
@@ -2914,6 +3019,7 @@ fn protect_stage_record_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-record-scratch");
         }
@@ -2936,6 +3042,7 @@ fn protect_project_r2_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-project-r2-scratch");
         }
@@ -2954,6 +3061,7 @@ fn protect_project_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-project-scratch");
         }
@@ -2971,6 +3079,7 @@ fn protect_switch_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-switch-scratch");
         }
@@ -2987,6 +3096,7 @@ fn protect_play_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-play-scratch");
         }
@@ -3003,6 +3113,7 @@ fn protect_adjust_out(out: &mut PathBuf) {
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
         | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-adjust-scratch");
         }
@@ -3041,7 +3152,8 @@ fn protect_writeback_out(out: &mut PathBuf) {
         | "p003-shape-soft" | "p003-shape-soft-scratch"
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback-scratch"
-        | "p005-timeline" | "p005-timeline-scratch" => {
+        | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p005-writeback-scratch");
         }
         _ => {}
@@ -3079,8 +3191,48 @@ fn protect_timeline_out(out: &mut PathBuf) {
         | "p003-shape-soft" | "p003-shape-soft-scratch"
         | "p004-props" | "p004-props-scratch"
         | "p005-writeback" | "p005-writeback-scratch"
-        | "p005-timeline-scratch" => {
+        | "p005-timeline-scratch"
+        | "p005-blend" | "p005-blend-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p005-timeline-scratch");
+        }
+        _ => {}
+    }
+}
+
+
+fn protect_blend_out(out: &mut PathBuf) {
+    // Redirect away from every accepted preview folder. Do not redirect the
+    // official p005-blend destination itself.
+    let name = out.file_name().and_then(|s| s.to_str()).unwrap_or("");
+    match name {
+        "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
+        | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
+        | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
+        | "p001-view-lights" | "p001-view-body" | "p001-view-textures"
+        | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
+        | "p001-stage" | "p001-stage-pick" | "p001-stage-project"
+        | "p001-stage-project-r2" | "p001-stage-record"
+        | "p001-record" | "p001-record-r2"
+        | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
+        | "p001-view-play-scratch" | "p001-view-switch-scratch"
+        | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
+        | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
+        | "p001-view-pick-scratch" | "p001-view-lights-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch"
+        | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-browser-scratch"
+        | "p001-stage-scratch" | "p001-stage-pick-scratch"
+        | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
+        | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"
+        | "p002-soft" | "p002-soft-r2" | "p002-soft-r3"
+        | "p002-soft-scratch" | "p002-soft-r2-scratch" | "p002-soft-r3-scratch"
+        | "p003-shape-proxies" | "p003-shape-proxies-scratch"
+        | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
+        | "p005-writeback" | "p005-writeback-scratch"
+        | "p005-timeline" | "p005-timeline-scratch"
+        | "p005-blend-scratch" => {
+            *out = PathBuf::from("/workspace/character-platform-preview-p005-blend-scratch");
         }
         _ => {}
     }
@@ -3129,6 +3281,7 @@ fn print_help() {
          view-props  Stage 4 first cut: a rigid studio crate and character-to-prop contact (`view-live --props`). Space shoves the left hand into the crate (grab constraint, not a teleport), 0/R reset, F front; --capture injects the same spawn_prop + set_grab APIs (default out p004-props-scratch; official stills only under p004-props).\n\
          view-writeback  Stage 5 first cut: one-way Blender animation writeback (`view-live --writeback`). Plays the embedded arm_wave from data/generated/MPFB2-Adult-arm-wave.glb (the written-back file, not the authored clip on the accepted sample). Space play/pause, 0 rest, 1 mid, 2 peak; --capture injects the same ClipPlayer APIs (default out p005-writeback-scratch; official stills only under p005-writeback).\n\
          view-timeline  Stage 5 first cut: a visible timeline playhead for the accepted arm_wave clip (`view-live --timeline`). Space play/pause, 0 rest, M mid, P peak, arrows or [ ] step, click the bar to scrub; --capture injects the same Timeline::seek_mark / scrub APIs (default out p005-timeline-scratch; official stills only under p005-timeline).\n\
+         view-blend  Stage 5 first cut: pose blending of two existing poses (`view-live --blend`). Default A=arm_wave rest, B=arm_wave peak. -/= weight, 0/1 endpoints, 5/M mid 0.5, [ ] also rest vs left_arm_push; --capture injects the same PoseBlend::set_weight APIs (default out p005-blend-scratch; official stills only under p005-blend).\n\
          view-morph  live named morph/expression weights (`view-live --morph-mode`). --morph NAME, --capture writes stills (default out p001-view-morph-scratch; do not overwrite accepted folders).\n\
          view-pick  live click-to-pick a bone (`view-live --pick`). Ctrl+LMB ray/hit; --capture writes stills (default out p001-view-pick-scratch; do not overwrite accepted folders).\n\
          interactive  Bevy window: click a wrist, drag, release. Esc/Q quits.\n\
