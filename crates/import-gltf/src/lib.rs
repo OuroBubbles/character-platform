@@ -296,10 +296,17 @@ pub fn import_gltf_document(
     asset.morphs = collect_morph_catalog(doc, &source_path);
     asset.identity.license = infer_license(&source_path);
 
-    // Author built-in clips when the file itself has none (MPFB2-Adult and Vita
-    // have 0 animations). Embedded clips are not converted in Prototype 001.
-    asset.animations.push(author_rest_clip(&asset.skeleton));
-    if asset.skeleton.find_by_name("upperarm_l").is_some()
+    // Import clips that are actually in the file (writeback GLB, etc.).
+    // Accepted samples (MPFB2-Adult, Vita) have 0 animations, so they still
+    // receive the authored rest / arm_wave clips below.
+    let embedded = collect_embedded_animations(doc, buffers, &node_to_bone);
+    asset.embedded_animation_names = embedded.iter().map(|c| c.name.clone()).collect();
+    asset.animations.extend(embedded);
+    if asset.animation("rest").is_none() {
+        asset.animations.insert(0, author_rest_clip(&asset.skeleton));
+    }
+    if asset.animation("arm_wave").is_none()
+        && asset.skeleton.find_by_name("upperarm_l").is_some()
         && asset.skeleton.find_by_name("lowerarm_l").is_some()
     {
         asset.animations.push(author_arm_wave(&asset.skeleton));
@@ -314,6 +321,127 @@ pub fn import_gltf_document(
     }
     asset.refresh_capability();
     Ok(asset)
+}
+
+
+fn collect_embedded_animations(
+    doc: &gltf::Document,
+    buffers: &[gltf::buffer::Data],
+    node_to_bone: &HashMap<usize, BoneId>,
+) -> Vec<character_core::AnimationClip> {
+    use character_core::{AnimationClip, AnimationTrack};
+    use gltf::animation::Property;
+
+    let mut clips = Vec::new();
+    for anim in doc.animations() {
+        let name = anim
+            .name()
+            .map(|s| s.to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| format!("animation_{}", anim.index()));
+        let mut tracks: HashMap<BoneId, AnimationTrack> = HashMap::new();
+        let mut duration = 0.0f32;
+        for channel in anim.channels() {
+            let node_index = channel.target().node().index();
+            let Some(&bone) = node_to_bone.get(&node_index) else {
+                continue;
+            };
+            let bone_name = channel
+                .target()
+                .node()
+                .name()
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| format!("bone_{}", bone.index()));
+            let reader = channel.reader(|buf| buffers.get(buf.index()).map(|d| d.0.as_slice()));
+            let Some(inputs) = reader.read_inputs() else {
+                continue;
+            };
+            let times: Vec<f32> = inputs.collect();
+            if times.is_empty() {
+                continue;
+            }
+            if let Some(&last) = times.last() {
+                duration = duration.max(last);
+            }
+            let Some(outputs) = reader.read_outputs() else {
+                continue;
+            };
+            let cubic = matches!(
+                channel.sampler().interpolation(),
+                gltf::animation::Interpolation::CubicSpline
+            );
+            let track = tracks.entry(bone).or_insert_with(|| AnimationTrack {
+                bone,
+                bone_name: bone_name.clone(),
+                translations: Vec::new(),
+                rotations: Vec::new(),
+                scales: Vec::new(),
+            });
+            match (channel.target().property(), outputs) {
+                (Property::Translation, gltf::animation::util::ReadOutputs::Translations(vals)) => {
+                    let vals: Vec<[f32; 3]> = vals.collect();
+                    track.translations = pack_vec3_keys(&times, &vals, cubic);
+                }
+                (Property::Scale, gltf::animation::util::ReadOutputs::Scales(vals)) => {
+                    let vals: Vec<[f32; 3]> = vals.collect();
+                    track.scales = pack_vec3_keys(&times, &vals, cubic);
+                }
+                (Property::Rotation, gltf::animation::util::ReadOutputs::Rotations(rots)) => {
+                    let vals: Vec<[f32; 4]> = rots.into_f32().collect();
+                    track.rotations = pack_quat_keys(&times, &vals, cubic);
+                }
+                _ => {}
+            }
+        }
+        if tracks.is_empty() {
+            continue;
+        }
+        let mut track_list: Vec<AnimationTrack> = tracks.into_values().collect();
+        track_list.sort_by_key(|t| t.bone.index());
+        clips.push(AnimationClip {
+            name,
+            duration,
+            looping: true,
+            tracks: track_list,
+        });
+    }
+    clips
+}
+
+fn pack_vec3_keys(times: &[f32], values: &[[f32; 3]], cubic: bool) -> Vec<(f32, Vec3)> {
+    if cubic && values.len() == times.len() * 3 {
+        times
+            .iter()
+            .enumerate()
+            .map(|(i, &t)| {
+                let v = values[i * 3 + 1];
+                (t, Vec3::new(v[0], v[1], v[2]))
+            })
+            .collect()
+    } else {
+        times
+            .iter()
+            .zip(values.iter())
+            .map(|(&t, v)| (t, Vec3::new(v[0], v[1], v[2])))
+            .collect()
+    }
+}
+
+fn pack_quat_keys(times: &[f32], values: &[[f32; 4]], cubic: bool) -> Vec<(f32, Quat)> {
+    let pick = |v: [f32; 4]| Quat::from_array(v).normalize();
+    if cubic && values.len() == times.len() * 3 {
+        times
+            .iter()
+            .enumerate()
+            .map(|(i, &t)| (t, pick(values[i * 3 + 1])))
+            .collect()
+    } else {
+        times
+            .iter()
+            .zip(values.iter())
+            .map(|(&t, v)| (t, pick(*v)))
+            .collect()
+    }
 }
 
 fn infer_license(path: &Path) -> String {
@@ -794,6 +922,75 @@ mod tests {
         assert!(dy > 0.25, "MPFB2 wave still raises, dy={dy}");
         // Accepted anim-r2 authored peak was hand_y ≈ 1.354 m.
         assert!((hy - 1.354).abs() < 0.01, "MPFB2 peak hand_y changed: {hy}");
+        assert!(
+            asset.embedded_animation_names.is_empty(),
+            "accepted MPFB2-Adult.glb must still have 0 embedded clips: {:?}",
+            asset.embedded_animation_names
+        );
+    }
+
+    fn sample_writeback_glb() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../data/generated/MPFB2-Adult-arm-wave.glb")
+    }
+
+    #[test]
+    fn mpfb2_writeback_glb_carries_embedded_arm_wave() {
+        let path = sample_writeback_glb();
+        assert!(
+            path.exists(),
+            "writeback GLB missing at {} — run scripts/writeback-arm-wave.sh",
+            path.display()
+        );
+        let asset = import_gltf(&path).expect("import writeback glb");
+        assert!(
+            asset
+                .embedded_animation_names
+                .iter()
+                .any(|n| n == "arm_wave"),
+            "writeback GLB must carry an embedded arm_wave, got {:?}",
+            asset.embedded_animation_names
+        );
+        let clip = asset
+            .animation("arm_wave")
+            .expect("arm_wave clip after import");
+        assert!(
+            clip.duration > 1.5,
+            "embedded arm_wave duration unexpected: {}",
+            clip.duration
+        );
+        let rest = character_core::SkeletonPose::rest(&asset.skeleton);
+        let peak = clip.sample(&asset.skeleton, 0.9);
+        let mid = clip.sample(&asset.skeleton, 0.45);
+        let hb = asset.skeleton.find_by_name("hand_l").unwrap().id;
+        let rest_y = rest.worlds[hb.index()].translation.y;
+        let mid_y = mid.worlds[hb.index()].translation.y;
+        let hy = peak.worlds[hb.index()].translation.y;
+        let dy = hy - rest_y;
+        assert!(dy > 0.25, "written-back wave must be a full raise, dy={dy}");
+        assert!(
+            (hy - 1.354).abs() < 0.03,
+            "written-back peak hand_y {hy} drifted from the accepted 1.354 m"
+        );
+        assert!(
+            mid_y > rest_y + 0.08,
+            "written-back mid must already raise the hand, mid={mid_y} rest={rest_y}"
+        );
+        assert!(
+            hy > mid_y,
+            "written-back peak must be higher than mid, peak={hy} mid={mid_y}"
+        );
+        // Baked export should have more than the five authored keys.
+        let upper = clip
+            .tracks
+            .iter()
+            .find(|t| t.bone_name == "upperarm_l")
+            .expect("upperarm_l track");
+        assert!(
+            upper.rotations.len() >= 5,
+            "embedded upperarm_l should keep the raise keys, got {}",
+            upper.rotations.len()
+        );
     }
 
     #[test]

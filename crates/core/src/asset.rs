@@ -59,6 +59,11 @@ pub struct CharacterAsset {
     /// Empty when the asset has no morphs. Vertex deltas stay in the glTF.
     #[serde(default)]
     pub morphs: crate::morph::MorphCatalog,
+    /// Names of animation clips that were present in the source glTF / VRM.
+    /// Empty for accepted samples that have no embedded animations (those
+    /// still receive authored `rest` / `arm_wave` clips).
+    #[serde(default)]
+    pub embedded_animation_names: Vec<String>,
 }
 
 
@@ -84,6 +89,7 @@ impl CharacterAsset {
             mesh_names: vec![],
             mesh_primitives: vec![],
             morphs: crate::morph::MorphCatalog::default(),
+            embedded_animation_names: vec![],
         }
     }
 

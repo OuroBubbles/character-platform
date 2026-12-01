@@ -28,6 +28,7 @@ pub mod shape_proxies;
 pub mod cloth;
 pub mod hair;
 pub mod bust;
+pub mod writeback;
 
 pub use animation::{author_arm_wave, author_left_arm_push, author_rest_clip, AnimationClip, AnimationTrack, ClipPlayer, ARM_WAVE_MID, ARM_WAVE_PEAK, LEFT_ARM_PUSH_PEAK};
 pub use asset::{AssetCapability, CharacterAsset, CharacterIdentity};
@@ -67,5 +68,6 @@ pub use shape_proxies::{
 pub use cloth::{build_vita_skirt_region, VITA_SKIRT_PRESS_COL};
 pub use hair::{build_vita_hair_region, hair_tip_indices, is_vita_hair_joint, welded_hair_positions};
 pub use bust::build_vita_bust_region;
+pub use writeback::{writeback_document, WritebackDocument, WRITEBACK_FPS};
 
 pub const DATA_FORMAT_VERSION: u32 = 1;
