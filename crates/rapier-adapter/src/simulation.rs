@@ -174,6 +174,19 @@ impl Simulation {
         self.inertias = self.world.body_mean_inertias();
     }
 
+    /// Spawn (or replace) a rigid scene prop. Not a character body, not a teleport of the wrist.
+    pub fn spawn_prop(&mut self, prop: character_core::RigidProp) {
+        self.world.spawn_prop(&prop);
+    }
+
+    pub fn prop_snapshot(&self) -> Vec<character_core::PropState> {
+        self.world.prop_snapshot()
+    }
+
+    pub fn prop_pose(&self, name: &str) -> Option<(character_core::Vec3, character_core::Quat)> {
+        self.world.prop_pose(name)
+    }
+
     pub fn dt(&self) -> f32 {
         self.world.dt()
     }

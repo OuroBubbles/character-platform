@@ -104,6 +104,8 @@ fn sample_quat(keys: &[(f32, Quat)], t: f32) -> Option<Quat> {
 /// is the accepted extremum used by the Vita / MPFB2 import tests (t = 0.9).
 pub const ARM_WAVE_MID: f32 = 0.45;
 pub const ARM_WAVE_PEAK: f32 = 0.90;
+/// Peak time of [`author_left_arm_push`].
+pub const LEFT_ARM_PUSH_PEAK: f32 = 0.80;
 
 /// Bevy-free kinematic clip player: play, pause, seek, and tick. Sample a
 /// [`SkeletonPose`] from the current time. Used by the live view window and
@@ -304,6 +306,90 @@ pub fn author_arm_wave(skeleton: &Skeleton) -> AnimationClip {
         name: "arm_wave".into(),
         duration: 2.0,
         looping: true,
+        tracks: vec![
+            AnimationTrack {
+                bone: upper.id,
+                bone_name: upper.name.clone(),
+                translations: vec![],
+                rotations: upper_rots,
+                scales: vec![],
+            },
+            AnimationTrack {
+                bone: lower.id,
+                bone_name: lower.name.clone(),
+                translations: vec![],
+                rotations: lower_rots,
+                scales: vec![],
+            },
+        ],
+    }
+}
+
+
+/// First-cut left-arm forward reach used by the Stage 4 prop-contact demo.
+///
+/// The clip only authors `upperarm_l` / `lowerarm_l` rotations (same pattern
+/// as [`author_arm_wave`]). It is a PD target, not a teleport and not a morph.
+pub fn author_left_arm_push(skeleton: &Skeleton) -> AnimationClip {
+    let upper = skeleton
+        .find_by_name("upperarm_l")
+        .expect("upperarm_l required to author left_arm_push");
+    let lower = skeleton
+        .find_by_name("lowerarm_l")
+        .expect("lowerarm_l required to author left_arm_push");
+
+    let worlds = skeleton.rest_world();
+    let parent_of = |bone_id: BoneId| -> Transform3 {
+        let bone = skeleton.bone(bone_id).unwrap();
+        match bone.parent {
+            Some(p) => worlds[p.index()],
+            None => Transform3::IDENTITY,
+        }
+    };
+
+    let hand_rest = skeleton
+        .find_by_name("hand_l")
+        .map(|h| worlds[h.id.index()].translation)
+        .unwrap_or(worlds[upper.id.index()].translation);
+    let shoulder = worlds[upper.id.index()].translation;
+    let rel = hand_rest - shoulder;
+    // Pick the yaw sign that carries the left hand toward +Z (MPFB2 front).
+    let tried = shoulder + Quat::from_axis_angle(Vec3::Y, -0.4) * rel;
+    let yaw_sign = if tried.z >= hand_rest.z { -1.0 } else { 1.0 };
+
+    // (time, yaw radians, elbow bend). Hold the reach at the end so a
+    // contact still can be read after the crate has started to move.
+    let key_angles: [(f32, f32, f32); 4] = [
+        (0.0, 0.0, 0.0),
+        (0.40, 0.80, 0.25),
+        (LEFT_ARM_PUSH_PEAK, 1.45, 0.35),
+        (1.40, 1.45, 0.35),
+    ];
+
+    let mut upper_rots = Vec::new();
+    let mut lower_rots = Vec::new();
+    for (t, yaw, bend) in key_angles {
+        let upper_world_rot =
+            Quat::from_axis_angle(Vec3::Y, yaw_sign * yaw) * worlds[upper.id.index()].rotation;
+        let upper_world = Transform3::from_translation_rotation(shoulder, upper_world_rot);
+        let upper_local = parent_of(upper.id).inverse().mul_transform(upper_world);
+        upper_rots.push((t, upper_local.rotation.normalize()));
+
+        let elbow = worlds[lower.id.index()].translation;
+        let axis = (elbow - shoulder)
+            .cross(hand_rest - elbow)
+            .normalize_or(Vec3::Z);
+        let lower_world_rot =
+            Quat::from_axis_angle(axis, bend) * worlds[lower.id.index()].rotation;
+        let lower_world = Transform3::from_translation_rotation(elbow, lower_world_rot);
+        let lower_local = upper_world.inverse().mul_transform(lower_world);
+        lower_rots.push((t, lower_local.rotation.normalize()));
+    }
+
+    AnimationClip {
+        name: "left_arm_push".into(),
+        duration: 1.40,
+        looping: false,
         tracks: vec![
             AnimationTrack {
                 bone: upper.id,

@@ -17,6 +17,7 @@ pub mod pose;
 pub mod project;
 pub mod visibility;
 pub mod scene;
+pub mod props;
 pub mod lights;
 pub mod body_shape;
 pub mod stage;
@@ -28,7 +29,7 @@ pub mod cloth;
 pub mod hair;
 pub mod bust;
 
-pub use animation::{author_arm_wave, author_rest_clip, AnimationClip, AnimationTrack, ClipPlayer, ARM_WAVE_MID, ARM_WAVE_PEAK};
+pub use animation::{author_arm_wave, author_left_arm_push, author_rest_clip, AnimationClip, AnimationTrack, ClipPlayer, ARM_WAVE_MID, ARM_WAVE_PEAK, LEFT_ARM_PUSH_PEAK};
 pub use asset::{AssetCapability, CharacterAsset, CharacterIdentity};
 pub use catalog::{grade_from_asset, AssetCatalog, AssetKind, CatalogEntry, CatalogOrigin};
 pub use error::CoreError;
@@ -44,6 +45,7 @@ pub use pose::{max_world_translation_error, skeleton_pose_from_bodies, BodyState
 pub use project::{CharacterProject, ProjectCamera, ProjectClip, ProjectMorph, ProjectMorphWeight, ProjectVisibility, PROJECT_SCHEMA_VERSION, PROJECT_SCHEMA_VERSION_MIN};
 pub use visibility::{MeshPart, MeshPrimitiveRef, PartVisibility};
 pub use scene::{SceneInstance, SceneNode};
+pub use props::{shove_target, PropMotion, PropShape, PropState, RigidProp, SceneProps, SHOVE_DELTA, SHOVE_DURATION};
 pub use lights::{imported_material_names, AmbientLightParams, DirectionalKey, LightSetup, SceneLighting};
 pub use body_shape::{canonical_body_shape_id, is_body_shape_name, BodyShape, KNOWN_BODY_SHAPE_IDS};
 pub use stage::{CharacterStage, StagePlacement, STAGE_HALF_SPACING_M, STAGE_SCHEMA_VERSION};

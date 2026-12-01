@@ -26,6 +26,7 @@ mod view_import;
 mod view_browser;
 mod view_shape_proxies;
 mod view_shape_soft;
+mod view_props;
 mod bitmap_font;
 
 use std::path::PathBuf;
@@ -636,6 +637,29 @@ fn main() -> Result<()> {
                 capture,
             })
         }
+        "view-props" | "props" | "view-prop" => {
+            let mut out = PathBuf::from("/workspace/character-platform-preview-p004-props-scratch");
+            let mut capture = false;
+            let mut asset = default_asset();
+            while let Some(a) = args.next() {
+                match a.as_str() {
+                    "--out" => out = PathBuf::from(args.next().context("--out needs a path")?),
+                    "--asset" => asset = PathBuf::from(args.next().context("--asset needs a path")?),
+                    "--capture" => capture = true,
+                    "-h" | "--help" => {
+                        print_help();
+                        return Ok(());
+                    }
+                    other => bail!("unknown argument: {other}"),
+                }
+            }
+            protect_props_out(&mut out);
+            view_props::run(view_props::PropsViewOptions {
+                asset,
+                out,
+                capture,
+            })
+        }
         "view-stage" | "stage" => {
             let mut out = PathBuf::from("/workspace/character-platform-preview-p001-stage-scratch");
             let mut capture = false;
@@ -973,6 +997,7 @@ fn main() -> Result<()> {
             let mut browser_mode = false;
             let mut shape_proxies_mode = false;
             let mut shape_soft_mode = false;
+            let mut props_mode = false;
             let mut vis_part: Option<String> = None;
             let mut morph_mode = false;
             let mut morph_name: Option<String> = None;
@@ -1051,6 +1076,10 @@ fn main() -> Result<()> {
                     "--shape-soft" | "--shape-soft-mode" | "--view-shape-soft" => {
                         live = true;
                         shape_soft_mode = true;
+                    }
+                    "--props" | "--props-mode" | "--view-props" => {
+                        live = true;
+                        props_mode = true;
                     }
                     "--pick" | "--pick-mode" => {
                         live = true;
@@ -1152,6 +1181,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1206,6 +1237,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1258,6 +1291,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1320,6 +1355,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1380,6 +1417,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1434,6 +1473,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1476,6 +1517,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                 {
@@ -1514,6 +1557,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                 {
@@ -1580,6 +1625,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p001-view-pick-scratch");
                 }
@@ -1647,6 +1694,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-stage-scratch")
@@ -1686,6 +1735,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-textures-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
@@ -1720,6 +1771,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-import-scratch")
                     || out.ends_with("p001-view-browser-scratch")
@@ -1729,6 +1782,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-play")
                     || out.ends_with("p001-view-play-scratch")
                 {
@@ -1756,6 +1811,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-bust")
                     || out.ends_with("p001-view-bust-scratch")
                     || out.ends_with("p001-view-play")
@@ -1776,6 +1833,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p003-shape-proxies-scratch");
                 }
@@ -1794,11 +1853,31 @@ fn main() -> Result<()> {
                     || out.ends_with("p001-view-live-scratch")
                     || out.ends_with("p001-view-live")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                 {
                     out = PathBuf::from("/workspace/character-platform-preview-p003-shape-soft-scratch");
                 }
                 protect_shape_soft_out(&mut out);
                 view_shape_soft::run(view_shape_soft::ShapeSoftViewOptions {
+                    asset,
+                    out,
+                    capture,
+                })
+            } else if props_mode {
+                if !asset_set {
+                    asset = default_asset();
+                }
+                if out.ends_with("p001-view-scratch")
+                    || out.ends_with("p001-view")
+                    || out.ends_with("p001-view-live-scratch")
+                    || out.ends_with("p001-view-live")
+                    || out.ends_with("p004-props-scratch")
+                {
+                    out = PathBuf::from("/workspace/character-platform-preview-p004-props-scratch");
+                }
+                protect_props_out(&mut out);
+                view_props::run(view_props::PropsViewOptions {
                     asset,
                     out,
                     capture,
@@ -1839,6 +1918,8 @@ fn main() -> Result<()> {
                     || out.ends_with("p003-shape-proxies-scratch")
                     || out.ends_with("p003-shape-soft")
                     || out.ends_with("p003-shape-soft-scratch")
+                    || out.ends_with("p004-props")
+                    || out.ends_with("p004-props-scratch")
                     || out.ends_with("p001-view-pick-scratch")
                     || out.ends_with("p001-view-pick")
                     || out.ends_with("p001-view-lights-scratch")
@@ -2087,6 +2168,7 @@ fn protect_record_r2_out(out: &mut PathBuf) {
         | "p001-stage-project-scratch"
         | "p001-record-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-record-r2-scratch");
         }
@@ -2146,6 +2228,7 @@ fn protect_record_out(out: &mut PathBuf) {
         | "p001-stage-pick-scratch"
         | "p001-stage-project-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-record-scratch");
         }
@@ -2165,6 +2248,7 @@ fn protect_pick_out(out: &mut PathBuf) {
         | "p001-view-project-scratch" | "p001-view-visibility-scratch"
         | "p001-view-morph-scratch" | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-pick-scratch");
         }
@@ -2181,6 +2265,7 @@ fn protect_morph_out(out: &mut PathBuf) {
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch" | "p001-view-visibility-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-morph-scratch");
         }
@@ -2199,6 +2284,7 @@ fn protect_visibility_out(out: &mut PathBuf) {
         | "p001-view-play-scratch" | "p001-view-switch-scratch"
         | "p001-view-project-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-visibility-scratch");
         }
@@ -2225,6 +2311,7 @@ fn protect_lights_out(out: &mut PathBuf) {
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-lights-scratch");
         }
@@ -2251,6 +2338,7 @@ fn protect_body_out(out: &mut PathBuf) {
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"
         | "p001-view-textures" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch" | "p001-view-bust" | "p001-view-import" | "p001-view-browser"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-body-scratch");
         }
@@ -2278,6 +2366,7 @@ fn protect_textures_out(out: &mut PathBuf) {
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch" | "p001-view-bust" | "p001-view-import" | "p001-view-browser" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-textures-scratch");
         }
@@ -2306,6 +2395,7 @@ fn protect_bust_out(out: &mut PathBuf) {
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-bust-scratch");
         }
@@ -2335,6 +2425,7 @@ fn protect_import_out(out: &mut PathBuf) {
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-import-scratch");
         }
@@ -2368,7 +2459,8 @@ fn protect_shape_proxies_out(out: &mut PathBuf) {
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"
         | "p003-shape-proxies-scratch"
-        | "p003-shape-soft" | "p003-shape-soft-scratch" => {
+        | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p003-shape-proxies-scratch");
         }
         _ => {}
@@ -2403,12 +2495,50 @@ fn protect_shape_soft_out(out: &mut PathBuf) {
         | "p002-soft" | "p002-soft-r2" | "p002-soft-r3"
         | "p002-soft-scratch" | "p002-soft-r2-scratch" | "p002-soft-r3-scratch"
         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
-        | "p003-shape-soft-scratch" => {
+        | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch" => {
             *out = PathBuf::from("/workspace/character-platform-preview-p003-shape-soft-scratch");
         }
         _ => {}
     }
 }
+
+
+fn protect_props_out(out: &mut PathBuf) {
+    // Redirect away from every accepted preview folder. Do not redirect the
+    // official p004-props destination itself.
+    let name = out.file_name().and_then(|s| s.to_str()).unwrap_or("");
+    match name {
+        "p001-view" | "p001-view-live" | "p001-view-adjust" | "p001-view-play"
+        | "p001-view-switch" | "p001-view-project" | "p001-view-project-r2"
+        | "p001-view-visibility" | "p001-view-morph" | "p001-view-pick"
+        | "p001-view-lights" | "p001-view-body" | "p001-view-textures"
+        | "p001-view-bust" | "p001-view-import" | "p001-view-browser"
+        | "p001-stage" | "p001-stage-pick" | "p001-stage-project"
+        | "p001-stage-project-r2" | "p001-stage-record"
+        | "p001-record" | "p001-record-r2"
+        | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
+        | "p001-view-play-scratch" | "p001-view-switch-scratch"
+        | "p001-view-project-scratch" | "p001-view-project-r2-scratch"
+        | "p001-view-visibility-scratch" | "p001-view-morph-scratch"
+        | "p001-view-pick-scratch" | "p001-view-lights-scratch"
+        | "p001-view-body-scratch" | "p001-view-textures-scratch"
+        | "p001-view-bust-scratch" | "p001-view-import-scratch"
+        | "p001-view-browser-scratch"
+        | "p001-stage-scratch" | "p001-stage-pick-scratch"
+        | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
+        | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"
+        | "p002-soft" | "p002-soft-r2" | "p002-soft-r3"
+        | "p002-soft-scratch" | "p002-soft-r2-scratch" | "p002-soft-r3-scratch"
+        | "p003-shape-proxies" | "p003-shape-proxies-scratch"
+        | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props-scratch" => {
+            *out = PathBuf::from("/workspace/character-platform-preview-p004-props-scratch");
+        }
+        _ => {}
+    }
+}
+
 
 fn protect_browser_out(out: &mut PathBuf) {
     let name = out.file_name().and_then(|s| s.to_str()).unwrap_or("");
@@ -2432,6 +2562,7 @@ fn protect_browser_out(out: &mut PathBuf) {
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-stage-record-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-browser-scratch");
         }
@@ -2454,6 +2585,7 @@ fn protect_stage_out(out: &mut PathBuf) {
         | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch" | "p001-stage-pick-scratch" | "p001-stage-project-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-scratch");
         }
@@ -2476,6 +2608,7 @@ fn protect_stage_pick_out(out: &mut PathBuf) {
         | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"
         | "p001-view-pick-scratch" | "p001-stage-scratch" | "p001-stage-project-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-pick-scratch");
         }
@@ -2501,6 +2634,7 @@ fn protect_stage_project_out(out: &mut PathBuf) {
         | "p001-record-scratch" | "p001-record-r2-scratch"
         | "p001-stage-project-r2-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-project-scratch");
         }
@@ -2525,6 +2659,7 @@ fn protect_stage_project_r2_out(out: &mut PathBuf) {
         | "p001-view-pick-scratch" | "p001-stage-scratch" | "p001-stage-pick-scratch"
         | "p001-stage-project-scratch" | "p001-record-scratch" | "p001-record-r2-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-project-r2-scratch");
         }
@@ -2550,6 +2685,7 @@ fn protect_stage_record_out(out: &mut PathBuf) {
         | "p001-stage-project-scratch" | "p001-stage-project-r2-scratch"
         | "p001-record-scratch" | "p001-record-r2-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-stage-record-scratch");
         }
@@ -2569,6 +2705,7 @@ fn protect_project_r2_out(out: &mut PathBuf) {
         | "p001-view-project-scratch" | "p001-view-visibility-scratch"
         | "p001-view-morph-scratch" | "p001-view-pick-scratch" | "p001-view-body-scratch" | "p001-view-textures-scratch" | "p001-view-bust-scratch" | "p001-view-import-scratch" | "p001-view-browser-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-project-r2-scratch");
         }
@@ -2584,6 +2721,7 @@ fn protect_project_out(out: &mut PathBuf) {
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch" | "p001-view-switch-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-project-scratch");
         }
@@ -2598,6 +2736,7 @@ fn protect_switch_out(out: &mut PathBuf) {
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"
         | "p001-view-play-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-switch-scratch");
         }
@@ -2611,6 +2750,7 @@ fn protect_play_out(out: &mut PathBuf) {
         "p001-view" | "p001-view-live" | "p001-view-adjust"
         | "p001-view-scratch" | "p001-view-live-scratch" | "p001-view-adjust-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-play-scratch");
         }
@@ -2624,6 +2764,7 @@ fn protect_adjust_out(out: &mut PathBuf) {
     match name {
         "p001-view" | "p001-view-live" | "p001-view-scratch" | "p001-view-live-scratch"         | "p003-shape-proxies" | "p003-shape-proxies-scratch"
         | "p003-shape-soft" | "p003-shape-soft-scratch"
+        | "p004-props" | "p004-props-scratch"
         => {
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-adjust-scratch");
         }
@@ -2671,6 +2812,7 @@ fn print_help() {
          view-browser  project asset browser: list, select, load, and unload catalog characters (`view-live --browser`). On-screen list of samples, generated GLBs, and sources; --capture injects the same catalog APIs (default out p001-view-browser-scratch; official stills only under p001-view-browser).\n\
          view-shape-proxies  Stage 3 first cut: official body-shape changes rebuild rigid collision proxies (`view-live --shape-proxies`). [ ] cycle, -/= weight, 1 full, 0/R reset, P toggle proxy draw, F front; --capture injects the same BodyShape + proxy-rebuild APIs (default out p003-shape-proxies-scratch; official stills only under p003-shape-proxies).\n\
          view-shape-soft  Stage 3 first cut: official body-shape changes rebuild the left-thigh Rapier soft lattice (`view-live --shape-soft`). [ ] cycle, -/= weight, 1 full, 0/R reset, Space press, F front, C thigh; --capture injects the same BodyShape + lattice-refit APIs (default out p003-shape-soft-scratch; official stills only under p003-shape-soft).\n\
+         view-props  Stage 4 first cut: a rigid studio crate and character-to-prop contact (`view-live --props`). Space shoves the left hand into the crate (grab constraint, not a teleport), 0/R reset, F front; --capture injects the same spawn_prop + set_grab APIs (default out p004-props-scratch; official stills only under p004-props).\n\
          view-morph  live named morph/expression weights (`view-live --morph-mode`). --morph NAME, --capture writes stills (default out p001-view-morph-scratch; do not overwrite accepted folders).\n\
          view-pick  live click-to-pick a bone (`view-live --pick`). Ctrl+LMB ray/hit; --capture writes stills (default out p001-view-pick-scratch; do not overwrite accepted folders).\n\
          interactive  Bevy window: click a wrist, drag, release. Esc/Q quits.\n\

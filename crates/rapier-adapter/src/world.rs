@@ -14,6 +14,7 @@ const GROUP_BODY: Group = Group::GROUP_2;
 const GROUP_SOFT: Group = Group::GROUP_3;
 const GROUP_PROBE: Group = Group::GROUP_4;
 const GROUP_CLOTH: Group = Group::GROUP_5;
+const GROUP_PROP: Group = Group::GROUP_6;
 
 fn unit_frame_from_axis(origin: character_core::math::Vec3, axis: character_core::math::Vec3) -> character_core::math::Transform3 {
     use character_core::math::{Quat, Transform3, Vec3};
@@ -42,6 +43,8 @@ pub struct SimWorld {
     pub body_handles: HashMap<String, RigidBodyHandle>,
     /// Main rigid collision proxy for each body (not later soft/skull add-ons).
     pub body_colliders: HashMap<String, ColliderHandle>,
+    /// Rigid scene props. Kept out of `body_handles` so character snapshots stay unchanged.
+    pub prop_handles: HashMap<String, RigidBodyHandle>,
     pub solver_iterations: usize,
     _ground: RigidBodyHandle,
     grab_kinematic: Option<RigidBodyHandle>,
@@ -84,7 +87,7 @@ impl SimWorld {
             ColliderBuilder::cuboid(8.0, ground_half, 8.0)
                 .friction(0.95)
                 .restitution(0.0)
-                .collision_groups(InteractionGroups::new(GROUP_GROUND, GROUP_BODY)),
+                .collision_groups(InteractionGroups::new(GROUP_GROUND, GROUP_BODY | GROUP_PROP)),
             ground,
             &mut bodies,
         );
@@ -113,9 +116,9 @@ impl SimWorld {
                 .mass(body_def.mass.max(0.05))
                 .friction(0.7)
                 .restitution(0.0)
-                // Bodies collide with the ground, not with each other, for this prototype.
-                // Proxies still exist; self-collision is deferred until the hold is stable.
-                .collision_groups(InteractionGroups::new(GROUP_BODY, GROUP_GROUND));
+                // Bodies collide with the ground and with Stage 4 props, not
+                // with each other. Character self-collision stays deferred.
+                .collision_groups(InteractionGroups::new(GROUP_BODY, GROUP_GROUND | GROUP_PROP));
             let ch = colliders.insert_with_parent(collider, handle, &mut bodies);
             body_colliders.insert(body_def.name.clone(), ch);
             if let Some(extra) = additional_torso_inertia(&body_def.name, body_def.mass) {
@@ -207,6 +210,7 @@ impl SimWorld {
             query_pipeline: QueryPipeline::new(),
             body_handles,
             body_colliders,
+            prop_handles: HashMap::new(),
             solver_iterations,
             _ground: ground,
             grab_kinematic: None,
@@ -220,6 +224,79 @@ impl SimWorld {
             skull_proxy_colliders: Vec::new(),
             soft_region_offsets: Vec::new(),
         }
+    }
+
+
+    /// Instantiate a Bevy-free [`character_core::RigidProp`] as a Rapier rigid
+    /// body. The prop is not entered into `body_handles`, so character pose
+    /// snapshots and PD wrenches stay bit-identical to sessions without props.
+    pub fn spawn_prop(&mut self, prop: &character_core::RigidProp) {
+        if let Some(h) = self.prop_handles.remove(&prop.name) {
+            self.bodies.remove(
+                h,
+                &mut self.islands,
+                &mut self.colliders,
+                &mut self.impulse_joints,
+                &mut self.multibody_joints,
+                true,
+            );
+        }
+        let mut builder = match prop.motion {
+            character_core::PropMotion::Kinematic => RigidBodyBuilder::kinematic_position_based(),
+            character_core::PropMotion::Dynamic => RigidBodyBuilder::dynamic(),
+        };
+        builder = builder
+            .position(iso_from_transform(&prop.pose))
+            .linear_damping(prop.linear_damping)
+            .angular_damping(prop.angular_damping)
+            .can_sleep(false)
+            .ccd_enabled(true);
+        let handle = self.bodies.insert(builder.build());
+        let mut collider = match prop.shape {
+            character_core::PropShape::Box { half_extents } => {
+                ColliderBuilder::cuboid(half_extents.x, half_extents.y, half_extents.z)
+            }
+            character_core::PropShape::Cylinder {
+                half_height,
+                radius,
+            } => ColliderBuilder::cylinder(half_height, radius),
+            character_core::PropShape::Sphere { radius } => ColliderBuilder::ball(radius),
+        };
+        collider = collider
+            .mass(prop.mass.max(0.05))
+            .friction(prop.friction.clamp(0.0, 2.0))
+            .restitution(0.02)
+            .collision_groups(InteractionGroups::new(
+                GROUP_PROP,
+                GROUP_BODY | GROUP_GROUND,
+            ));
+        self.colliders.insert_with_parent(collider, handle, &mut self.bodies);
+        self.prop_handles.insert(prop.name.clone(), handle);
+    }
+
+    pub fn prop_snapshot(&self) -> Vec<character_core::PropState> {
+        let mut out = Vec::new();
+        for (name, handle) in &self.prop_handles {
+            let Some(rb) = self.bodies.get(*handle) else {
+                continue;
+            };
+            let (translation, rotation) = transform_from_iso(rb.position());
+            out.push(character_core::PropState {
+                name: name.clone(),
+                translation,
+                rotation,
+                linvel: vec_to_glam(*rb.linvel()),
+                angvel: vec_to_glam(*rb.angvel()),
+            });
+        }
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        out
+    }
+
+    pub fn prop_pose(&self, name: &str) -> Option<(Vec3, Quat)> {
+        let h = self.prop_handles.get(name)?;
+        let rb = self.bodies.get(*h)?;
+        Some(transform_from_iso(rb.position()))
     }
 
     pub fn snapshot(&self) -> PoseBuffer {
@@ -500,7 +577,7 @@ impl SimWorld {
                 if let Some(col) = self.colliders.get_mut(c) {
                     col.set_collision_groups(InteractionGroups::new(
                         GROUP_GROUND,
-                        GROUP_BODY | GROUP_CLOTH,
+                        GROUP_BODY | GROUP_CLOTH | GROUP_PROP,
                     ));
                 }
             }
@@ -519,7 +596,7 @@ impl SimWorld {
                 if let Some(col) = self.colliders.get_mut(c) {
                     col.set_collision_groups(InteractionGroups::new(
                         GROUP_BODY,
-                        GROUP_GROUND | GROUP_CLOTH,
+                        GROUP_GROUND | GROUP_CLOTH | GROUP_PROP,
                     ));
                 }
             }
