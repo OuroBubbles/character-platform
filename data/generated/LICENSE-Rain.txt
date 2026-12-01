@@ -1,0 +1,36 @@
+Rain — third character sample (derived runtime GLB)
+
+Credit (required by the license):
+
+    Rain Rig (CC) Blender Foundation | studio.blender.org
+
+License: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Official character page (Rain v3, Blender 4.1+):
+https://studio.blender.org/characters/rain/v3/
+
+Official download (rain-v33.zip, 64.4 MB) linked from that page:
+https://studio.blender.org/download-source/files/ee/a7/eea73e55dba1cea31c09848df6a794b2-4.zip
+
+The official package contains:
+  Rain v3.3/rain_v3.2.blend
+  Rain v3.3/textures/...
+
+The original .blend (~8.7 MB) plus official textures exceed GitHub's
+comfortable / hard size limits as a complete source tree, so they are
+kept in the gitignored cache:
+
+  tools/blender-cache/rain-v3/rain-v33.zip
+  tools/blender-cache/rain-v3/Rain v3.3/rain_v3.2.blend
+  tools/blender-cache/rain-v3/Rain v3.3/textures/
+
+Regenerate the derived runtime file (never overwrites Vita or MPFB2):
+
+  scripts/export-rain.sh
+  # writes data/generated/Rain.glb and data/generated/Rain.report.json
+
+Rain.glb is a one-way game-like export: official CloudRig DEF-* deform
+bones (plus the official ROOT), skinned meshes, and official textures.
+The animation-control rig is not the runtime skeleton. No bones or
+morphs were invented.

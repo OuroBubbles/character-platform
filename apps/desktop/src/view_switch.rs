@@ -130,6 +130,7 @@ pub(crate) fn unique_bone_name(id: &str) -> &'static str {
     match id {
         "vita" => "J_Bip_C_Hips",
         "mpfb2" => "pelvis",
+        "rain" => "DEF-Pelvis",
         _ => "",
     }
 }

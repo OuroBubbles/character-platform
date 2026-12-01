@@ -349,6 +349,7 @@ fn make_id(origin: CatalogOrigin, path: &Path) -> String {
         (CatalogOrigin::Generated, "MPFB2-Adult-body-shapes", _) => "mpfb2-body-shapes".into(),
         (CatalogOrigin::Generated, "MPFB2-Adult-from-fbx", _) => "mpfb2-from-fbx".into(),
         (CatalogOrigin::Generated, "MPFB2-Adult-from-blend", _) => "mpfb2-from-blend".into(),
+        (CatalogOrigin::Generated, "Rain", _) => "rain".into(),
         (CatalogOrigin::Source, "MPFB2-Adult", "fbx") => "mpfb2-source-fbx".into(),
         (CatalogOrigin::Source, "MPFB2-Adult", "blend") => "mpfb2-source-blend".into(),
         (CatalogOrigin::Source, _, _) => format!("source-{stem}.{ext}"),
@@ -488,9 +489,25 @@ mod tests {
             "mpfb2-from-blend",
             "mpfb2-source-fbx",
             "mpfb2-source-blend",
+            "rain",
         ] {
             assert!(ids.contains(&want), "missing {want} in {ids:?}");
         }
+        let rain = cat.entries.iter().find(|e| e.id == "rain").unwrap();
+        assert_eq!(rain.kind, AssetKind::Gltf);
+        assert_eq!(rain.origin, CatalogOrigin::Generated);
+        assert_eq!(rain.display_name, "Rain.glb");
+        assert!(
+            rain.capability == Some(character_core::AssetCapability::Skinned)
+                || rain.capability == Some(character_core::AssetCapability::Animated)
+                || rain.capability == Some(character_core::AssetCapability::Interactive),
+            "Rain grade {:?}",
+            rain.capability
+        );
+        assert_ne!(
+            rain.capability,
+            Some(character_core::AssetCapability::AdvancedPhysics)
+        );
         let vita = cat.entries.iter().find(|e| e.id == "vita").unwrap();
         assert_eq!(vita.kind, AssetKind::Vrm);
         assert_eq!(vita.origin, CatalogOrigin::Sample);

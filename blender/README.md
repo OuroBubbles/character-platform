@@ -149,3 +149,21 @@ official Blender binary only for `.blend` / `.fbx`, then loads the resulting
 GLB in the existing viewer. Blender is not embedded; there is no realtime
 sync.
 
+## Rain (official Blender Studio character, CC-BY)
+
+One-way export of the official Rain v3 CloudRig `.blend` to a game-like
+runtime GLB. The control rig is not the runtime skeleton. This never
+overwrites Vita or MPFB2 samples, sources, or derived files.
+
+```bash
+# Official package lives in the gitignored cache:
+#   tools/blender-cache/rain-v3/Rain v3.3/rain_v3.2.blend
+# Download: https://studio.blender.org/characters/rain/v3/
+# Credit: Rain Rig (CC) Blender Foundation | studio.blender.org
+
+scripts/export-rain.sh
+# writes data/generated/Rain.glb
+#     and data/generated/Rain.report.json
+```
+
+Required credit and provenance: `../data/generated/LICENSE-Rain.txt`.

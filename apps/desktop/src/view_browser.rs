@@ -141,6 +141,13 @@ fn entry_is_vita(entry: &CatalogEntry) -> bool {
 fn unique_ready_name(entry: &CatalogEntry) -> &'static str {
     if entry_is_vita(entry) {
         unique_bone_name("vita")
+    } else if entry.id == "rain"
+        || entry
+            .display_name
+            .to_ascii_lowercase()
+            .contains("rain")
+    {
+        unique_bone_name("rain")
     } else {
         unique_bone_name("mpfb2")
     }
@@ -149,7 +156,7 @@ fn unique_ready_name(entry: &CatalogEntry) -> &'static str {
 fn any_character_present(names: &Query<&Name>) -> bool {
     names.iter().any(|n| {
         let s = n.as_str();
-        s == "J_Bip_C_Hips" || s == "pelvis"
+        s == "J_Bip_C_Hips" || s == "pelvis" || s == "DEF-Pelvis"
     })
 }
 

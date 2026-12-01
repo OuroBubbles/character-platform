@@ -59,7 +59,7 @@ cargo test --workspace --exclude character-bevy-adapter --exclude character-desk
 
 ## Assets
 
-Only CC0 / clearly open files, copied from this machine into `data/samples/` (originals left in place under `vam-lite`). See `data/samples/README.md`.
+Sample and derived character files are clearly open assets only. Vita and MPFB2 in `data/samples/` are CC0. Official Blender Studio Rain (CC-BY) is a derived runtime GLB in `data/generated/Rain.glb`; see `data/generated/LICENSE-Rain.txt` for the required credit. See `data/samples/README.md`.
 
 ## What this repo does not do
 

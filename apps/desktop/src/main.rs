@@ -32,6 +32,7 @@ mod view_timeline;
 mod view_blend;
 mod view_events;
 mod view_face_refit;
+mod view_rain;
 mod bitmap_font;
 
 use std::path::PathBuf;
@@ -787,6 +788,38 @@ fn main() -> Result<()> {
                 asset,
                 out,
                 capture,
+            })
+        }
+        "view-rain" | "rain" => {
+            let mut out = PathBuf::from("/workspace/character-platform-preview-p001-view-rain-scratch");
+            let mut asset = view_rain::default_rain_asset();
+            let mut capture = false;
+            let mut render = true;
+            while let Some(a) = args.next() {
+                match a.as_str() {
+                    "--out" => out = PathBuf::from(args.next().context("--out needs a path")?),
+                    "--asset" => asset = PathBuf::from(args.next().context("--asset needs a path")?),
+                    "--capture" => capture = true,
+                    "--no-render" => render = false,
+                    "-h" | "--help" => {
+                        print_help();
+                        return Ok(());
+                    }
+                    other => bail!("unknown argument: {other}"),
+                }
+            }
+            let _ = capture;
+            // Default --out is scratch. Official stills use an explicit
+            // --out /workspace/character-platform-preview-p001-view-rain.
+            if !std::env::args().any(|a| a == "--out")
+                && out.ends_with("p001-view-rain")
+            {
+                out = PathBuf::from("/workspace/character-platform-preview-p001-view-rain-scratch");
+            }
+            view_rain::run(view_rain::RainViewOptions {
+                asset,
+                out,
+                render,
             })
         }
         "view-stage" | "stage" => {
@@ -3667,6 +3700,8 @@ fn print_help() {
          view-blend  Stage 5 first cut: pose blending of two existing poses (`view-live --blend`). Default A=arm_wave rest, B=arm_wave peak. -/= weight, 0/1 endpoints, 5/M mid 0.5, [ ] also rest vs left_arm_push; --capture injects the same PoseBlend::set_weight APIs (default out p005-blend-scratch; official stills only under p005-blend).\n\
          view-events  Stage 5 first cut: named interaction events on the accepted arm_wave timeline (`view-live --events`). Markers at mid 0.45s and peak 0.90s. Space play/pause, 0/R reset, M mid, P peak; crossing a marker fires a visible lighting + cue change. --capture injects the same EventedTimeline::seek_mark / reset APIs (default out p005-events-scratch; official stills only under p005-events).\n\
          view-face-refit  Refit MPFB2 eyes, teeth, and brows when an official head/face shape is applied (`view-live --face-refit`). Loads the derived face-shapes GLB (not the body-shapes asset used by view-body). [ ] cycle HeadTransUp and other official head targets, T toggles the refit for an honest before/after; F face close-up. --capture injects the same BodyShape + FaceAccessoryRefit APIs (default out p001-view-face-refit-r2-scratch; official stills only under p001-view-face-refit-r2; do not overwrite p001-view-face-refit).\n\
+         view-rain        Third character sample: official Blender Studio Rain (CC-BY) derived GLB. Rest stills, optional official-bone arm pose. Default out p001-view-rain-scratch; official stills only under p001-view-rain.\n\
+
          view-morph  live named morph/expression weights (`view-live --morph-mode`). --morph NAME, --capture writes stills (default out p001-view-morph-scratch; do not overwrite accepted folders).\n\
          view-pick  live click-to-pick a bone (`view-live --pick`). Ctrl+LMB ray/hit; --capture writes stills (default out p001-view-pick-scratch; do not overwrite accepted folders).\n\
          interactive  Bevy window: click a wrist, drag, release. Esc/Q quits.\n\

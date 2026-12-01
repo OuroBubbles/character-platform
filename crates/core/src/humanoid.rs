@@ -5,7 +5,7 @@
 //! their original bone names so skinning can still match glTF node `Name`s.
 //! Roles are resolved from, in order:
 //!   1. a VRM 0.x / 1.0 `humanoid.humanBones` table (node index → role)
-//!   2. well-known bone name aliases (MPFB2, UniVRM/VRoid `J_Bip_*`, …)
+//!   2. well-known bone name aliases (MPFB2, UniVRM/VRoid `J_Bip_*`, CloudRig/Rain `DEF-*`, …)
 //!
 //! Do not assume a Vita (or other) rig already uses MPFB2 names.
 
@@ -127,6 +127,28 @@ pub const BONE_NAME_TO_ROLE: &[(&str, &str)] = &[
     ("J_Bip_R_UpperLeg", "thigh_r"),
     ("J_Bip_R_LowerLeg", "calf_r"),
     ("J_Bip_R_Foot", "foot_r"),
+
+    // Official CloudRig / Rain DEF bones (game deform skeleton).
+    ("DEF-Pelvis", "pelvis"),
+    ("DEF-Spine1", "spine_01"),
+    ("DEF-Spine2", "spine_02"),
+    ("DEF-Spine3", "spine_03"),
+    ("DEF-Neck", "neck_01"),
+    ("DEF-Head", "head"),
+    ("DEF-Clavicle.L", "clavicle_l"),
+    ("DEF-Upperarm1.L", "upperarm_l"),
+    ("DEF-Forearm1.L", "lowerarm_l"),
+    ("DEF-Hand.L", "hand_l"),
+    ("DEF-Clavicle.R", "clavicle_r"),
+    ("DEF-Upperarm1.R", "upperarm_r"),
+    ("DEF-Forearm1.R", "lowerarm_r"),
+    ("DEF-Hand.R", "hand_r"),
+    ("DEF-Thigh1.L", "thigh_l"),
+    ("DEF-Shin1.L", "calf_l"),
+    ("DEF-Foot.L", "foot_l"),
+    ("DEF-Thigh1.R", "thigh_r"),
+    ("DEF-Shin1.R", "calf_r"),
+    ("DEF-Foot.R", "foot_r"),
     // VRM role names used as node names
     ("hips", "pelvis"),
     ("spine", "spine_01"),
@@ -228,6 +250,8 @@ pub fn is_scene_ready_bone_name(name: &str) -> bool {
             | "J_Bip_L_Hand"
             | "mixamorig:Hips"
             | "mixamorig_Hips"
+            | "DEF-Pelvis"
+            | "DEF-Hand.L"
     )
 }
 
