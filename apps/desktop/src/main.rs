@@ -35,6 +35,7 @@ mod view_face_refit;
 mod view_rain;
 mod view_rain_physics;
 mod view_rocketbox;
+mod view_rocketbox_physics;
 mod bitmap_font;
 
 use std::path::PathBuf;
@@ -895,6 +896,47 @@ fn main() -> Result<()> {
                 asset,
                 out,
                 render,
+            })
+        }
+        "view-rocketbox-physics" | "rocketbox-physics" => {
+            let mut out = PathBuf::from("/workspace/character-platform-preview-p001-view-rocketbox-physics-scratch");
+            let mut asset = view_rocketbox::default_rocketbox_asset();
+            let mut render = true;
+            let mut hz = 120u32;
+            while let Some(a) = args.next() {
+                match a.as_str() {
+                    "--out" => out = PathBuf::from(args.next().context("--out needs a path")?),
+                    "--asset" => asset = PathBuf::from(args.next().context("--asset needs a path")?),
+                    "--hz" => {
+                        hz = args
+                            .next()
+                            .context("--hz needs a number")?
+                            .parse()
+                            .context("invalid --hz")?;
+                    }
+                    "--no-render" => render = false,
+                    "--render" => render = true,
+                    "--capture" => {}
+                    "-h" | "--help" => {
+                        print_help();
+                        return Ok(());
+                    }
+                    other => bail!("unknown argument: {other}"),
+                }
+            }
+            // Default --out is scratch. Official stills use an explicit
+            // --out /workspace/character-platform-preview-p001-view-rocketbox-physics.
+            if !std::env::args().any(|a| a == "--out")
+                && out.ends_with("p001-view-rocketbox-physics")
+            {
+                out = PathBuf::from("/workspace/character-platform-preview-p001-view-rocketbox-physics-scratch");
+            }
+            protect_rocketbox_physics_out(&mut out);
+            view_rocketbox_physics::run(view_rocketbox_physics::RocketboxPhysicsOptions {
+                asset,
+                out,
+                render,
+                hz,
             })
         }
         "view-stage" | "stage" => {
@@ -3738,6 +3780,8 @@ fn protect_rain_physics_out(out: &mut PathBuf) {
         | "p001-view-rain-scratch"
         | "p001-view-rocketbox"
         | "p001-view-rocketbox-scratch"
+        | "p001-view-rocketbox-physics"
+        | "p001-view-rocketbox-physics-scratch"
         | "p001-view"
         | "p001-view-live"
         | "p001-anim"
@@ -3752,6 +3796,37 @@ fn protect_rain_physics_out(out: &mut PathBuf) {
                 out.display()
             );
             *out = PathBuf::from("/workspace/character-platform-preview-p001-view-rain-physics-scratch");
+        }
+        _ => {}
+    }
+}
+
+fn protect_rocketbox_physics_out(out: &mut PathBuf) {
+    // Never overwrite accepted preview folders, including the kinematic
+    // view-rocketbox stills, the accepted Rain physics stills, and the
+    // MPFB2/Vita anim-r2 hashes.
+    let name = out.file_name().and_then(|s| s.to_str()).unwrap_or("");
+    match name {
+        "p001-view-rain"
+        | "p001-view-rain-scratch"
+        | "p001-view-rain-physics"
+        | "p001-view-rain-physics-scratch"
+        | "p001-view-rocketbox"
+        | "p001-view-rocketbox-scratch"
+        | "p001-view"
+        | "p001-view-live"
+        | "p001-anim"
+        | "p001-anim-r2"
+        | "p001-vita"
+        | "p001"
+        | "p001-mouse"
+        | "p001-hz240"
+        => {
+            eprintln!(
+                "view-rocketbox-physics: refusing to write accepted/foreign dest {}; using scratch",
+                out.display()
+            );
+            *out = PathBuf::from("/workspace/character-platform-preview-p001-view-rocketbox-physics-scratch");
         }
         _ => {}
     }
@@ -3806,6 +3881,7 @@ fn print_help() {
          view-rain        Third character sample: official Blender Studio Rain (CC-BY) derived GLB. Rest stills, optional official-bone arm pose. Default out p001-view-rain-scratch; official stills only under p001-view-rain.\n\
          view-rain-physics  Rain first-cut physics / interaction on the existing Prototype 001 anim-track path (rigid proxy, PD, stance, spring-joint grab). Default out p001-view-rain-physics-scratch; official stills only under p001-view-rain-physics. Does not overwrite p001-view-rain or p001-anim-r2.\n\
          view-rocketbox   Fourth character sample: official Microsoft Rocketbox Male_Adult_04 (MIT) derived GLB. Rest stills, optional official-bone arm pose. Default out p001-view-rocketbox-scratch; official stills only under p001-view-rocketbox.\n\
+         view-rocketbox-physics  Rocketbox Male_Adult_04 first-cut physics / interaction on the existing Prototype 001 anim-track path (rigid proxy, PD, stance, spring-joint grab). Default out p001-view-rocketbox-physics-scratch; official stills only under p001-view-rocketbox-physics. Does not overwrite p001-view-rocketbox, p001-view-rain-physics, or p001-anim-r2.\n\
 
          view-morph  live named morph/expression weights (`view-live --morph-mode`). --morph NAME, --capture writes stills (default out p001-view-morph-scratch; do not overwrite accepted folders).\n\
          view-pick  live click-to-pick a bone (`view-live --pick`). Ctrl+LMB ray/hit; --capture writes stills (default out p001-view-pick-scratch; do not overwrite accepted folders).\n\

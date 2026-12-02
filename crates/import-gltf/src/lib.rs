@@ -2050,4 +2050,153 @@ mod tests {
             hand_rest.x
         );
     }
+
+    fn generated_rocketbox() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../data/generated/Rocketbox-Male_Adult_04.glb")
+    }
+
+    /// Official Rocketbox Bip01 names already aliased in character-core, mapped
+    /// into the existing generate_humanoid capsule / joint set. No invented bones.
+    #[test]
+    fn rocketbox_maps_official_bip01_bones_into_humanoid_physics() {
+        let path = generated_rocketbox();
+        assert!(path.exists(), "Rocketbox runtime missing at {}", path.display());
+        let asset = import_gltf(&path).expect("import Rocketbox");
+        assert_eq!(
+            asset.skeleton.bones.len(),
+            80,
+            "expected official Bip01 skeleton (80 bones), got {}",
+            asset.skeleton.bones.len()
+        );
+        let expected: &[(&str, &str)] = &[
+            ("pelvis", "Bip01 Pelvis"),
+            ("spine_01", "Bip01 Spine"),
+            ("spine_02", "Bip01 Spine1"),
+            ("spine_03", "Bip01 Spine2"),
+            ("neck_01", "Bip01 Neck"),
+            ("head", "Bip01 Head"),
+            ("clavicle_l", "Bip01 L Clavicle"),
+            ("upperarm_l", "Bip01 L UpperArm"),
+            ("lowerarm_l", "Bip01 L Forearm"),
+            ("hand_l", "Bip01 L Hand"),
+            ("clavicle_r", "Bip01 R Clavicle"),
+            ("upperarm_r", "Bip01 R UpperArm"),
+            ("lowerarm_r", "Bip01 R Forearm"),
+            ("hand_r", "Bip01 R Hand"),
+            ("thigh_l", "Bip01 L Thigh"),
+            ("calf_l", "Bip01 L Calf"),
+            ("foot_l", "Bip01 L Foot"),
+            ("thigh_r", "Bip01 R Thigh"),
+            ("calf_r", "Bip01 R Calf"),
+            ("foot_r", "Bip01 R Foot"),
+        ];
+        for (role, source) in expected {
+            let bone = asset
+                .skeleton
+                .find_by_name(role)
+                .unwrap_or_else(|| panic!("missing humanoid role {role}"));
+            assert_eq!(
+                bone.name, *source,
+                "role {role} must alias official Bip01 bone {source}, not an invented name"
+            );
+            assert!(
+                asset.skeleton.find_by_name(source).is_some(),
+                "source bone {source} must remain findable"
+            );
+        }
+
+        let physics = asset
+            .physics
+            .as_ref()
+            .expect("Rocketbox should get generate_humanoid_mapped physics");
+        assert_eq!(
+            physics.bodies.len(),
+            expected.len(),
+            "expected the full 20-body humanoid proxy set, got {}",
+            physics.bodies.len()
+        );
+        assert!(
+            (physics.gravity.y + 9.81).abs() < 1e-4,
+            "gravity must stay on, got {:?}",
+            physics.gravity
+        );
+        assert!(physics.stance.is_some(), "stance PD target on pelvis");
+        assert!(physics.joints.iter().any(|j| j.child_body == "hand_l"));
+        assert!(asset.animation("rest").is_some());
+        assert!(
+            asset.animation("arm_wave").is_some(),
+            "authored arm_wave for PD tracking"
+        );
+
+        let worlds = asset.skeleton.rest_world();
+        eprintln!(
+            "rocketbox physics: bones={} bodies={} joints={} gravity=({:.2},{:.2},{:.2}) ground_y={:.4} stance={}",
+            asset.skeleton.bones.len(),
+            physics.bodies.len(),
+            physics.joints.len(),
+            physics.gravity.x,
+            physics.gravity.y,
+            physics.gravity.z,
+            physics.ground_y,
+            physics.stance.is_some()
+        );
+        for (role, source) in expected {
+            let bone = asset.skeleton.find_by_name(role).unwrap();
+            let body = physics
+                .body(role)
+                .unwrap_or_else(|| panic!("missing body {role}"));
+            assert_eq!(body.bone, bone.id);
+            let kids: Vec<String> = asset
+                .skeleton
+                .children_of(bone.id)
+                .map(|c| c.name.clone())
+                .collect();
+            let primary = asset.skeleton.primary_child(bone.id);
+            let (half, radius) = match body.collider.shape {
+                character_core::ColliderShape::Capsule { half_height, radius } => (half_height, radius),
+                _ => panic!("{role} expected a capsule proxy"),
+            };
+            let t = worlds[bone.id.index()].translation;
+            eprintln!(
+                "  {role:12} <- {source:20} rest=({:.3},{:.3},{:.3}) capsule h={:.3} r={:.3} welds={} primary={} children={:?}",
+                t.x,
+                t.y,
+                t.z,
+                half,
+                radius,
+                body.welded_bones.len(),
+                primary.map(|c| c.name.as_str()).unwrap_or("-"),
+                kids
+            );
+        }
+
+        let rest = character_core::SkeletonPose::rest(&asset.skeleton);
+        let peak = asset
+            .animation("arm_wave")
+            .unwrap()
+            .sample(&asset.skeleton, 0.9);
+        let hb = asset.skeleton.find_by_name("hand_l").unwrap().id;
+        let ub = asset.skeleton.find_by_name("upperarm_l").unwrap().id;
+        let hand_rest = rest.worlds[hb.index()].translation;
+        let hand_peak = peak.worlds[hb.index()].translation;
+        let shoulder = rest.worlds[ub.index()].translation;
+        let dy = hand_peak.y - hand_rest.y;
+        eprintln!(
+            "rocketbox arm_wave: hand_l rest=({:.3},{:.3},{:.3}) peak=({:.3},{:.3},{:.3}) dy={:.3} m shoulder=({:.3},{:.3},{:.3})",
+            hand_rest.x, hand_rest.y, hand_rest.z,
+            hand_peak.x, hand_peak.y, hand_peak.z,
+            dy,
+            shoulder.x, shoulder.y, shoulder.z
+        );
+        assert!(
+            dy > 0.08,
+            "authored arm_wave must lift the left hand (got {dy:.4} m); a twist is not a raise"
+        );
+        // Official rest is an A-pose: left hand is out and below the shoulder, not a T-pose.
+        assert!(
+            hand_rest.x > 0.10 && hand_rest.y < shoulder.y - 0.05,
+            "official Rocketbox rest should be an A-pose (left hand out and below the shoulder), got hand={hand_rest:?} shoulder={shoulder:?}"
+        );
+    }
 }
