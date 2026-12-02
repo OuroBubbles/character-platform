@@ -33,6 +33,7 @@ mod view_blend;
 mod view_events;
 mod view_face_refit;
 mod view_rain;
+mod view_rain_physics;
 mod view_rocketbox;
 mod bitmap_font;
 
@@ -821,6 +822,47 @@ fn main() -> Result<()> {
                 asset,
                 out,
                 render,
+            })
+        }
+        "view-rain-physics" | "rain-physics" => {
+            let mut out = PathBuf::from("/workspace/character-platform-preview-p001-view-rain-physics-scratch");
+            let mut asset = view_rain::default_rain_asset();
+            let mut render = true;
+            let mut hz = 120u32;
+            while let Some(a) = args.next() {
+                match a.as_str() {
+                    "--out" => out = PathBuf::from(args.next().context("--out needs a path")?),
+                    "--asset" => asset = PathBuf::from(args.next().context("--asset needs a path")?),
+                    "--hz" => {
+                        hz = args
+                            .next()
+                            .context("--hz needs a number")?
+                            .parse()
+                            .context("invalid --hz")?;
+                    }
+                    "--no-render" => render = false,
+                    "--render" => render = true,
+                    "--capture" => {}
+                    "-h" | "--help" => {
+                        print_help();
+                        return Ok(());
+                    }
+                    other => bail!("unknown argument: {other}"),
+                }
+            }
+            // Default --out is scratch. Official stills use an explicit
+            // --out /workspace/character-platform-preview-p001-view-rain-physics.
+            if !std::env::args().any(|a| a == "--out")
+                && out.ends_with("p001-view-rain-physics")
+            {
+                out = PathBuf::from("/workspace/character-platform-preview-p001-view-rain-physics-scratch");
+            }
+            protect_rain_physics_out(&mut out);
+            view_rain_physics::run(view_rain_physics::RainPhysicsOptions {
+                asset,
+                out,
+                render,
+                hz,
             })
         }
         "view-rocketbox" | "rocketbox" => {
@@ -3687,6 +3729,34 @@ fn protect_face_refit_out(out: &mut PathBuf) {
     }
 }
 
+fn protect_rain_physics_out(out: &mut PathBuf) {
+    // Never overwrite accepted preview folders, including the kinematic
+    // view-rain stills and the MPFB2/Vita anim-r2 hashes.
+    let name = out.file_name().and_then(|s| s.to_str()).unwrap_or("");
+    match name {
+        "p001-view-rain"
+        | "p001-view-rain-scratch"
+        | "p001-view-rocketbox"
+        | "p001-view-rocketbox-scratch"
+        | "p001-view"
+        | "p001-view-live"
+        | "p001-anim"
+        | "p001-anim-r2"
+        | "p001-vita"
+        | "p001"
+        | "p001-mouse"
+        | "p001-hz240"
+        => {
+            eprintln!(
+                "view-rain-physics: refusing to write accepted/foreign dest {}; using scratch",
+                out.display()
+            );
+            *out = PathBuf::from("/workspace/character-platform-preview-p001-view-rain-physics-scratch");
+        }
+        _ => {}
+    }
+}
+
 fn print_help() {
     eprintln!(
         "character-desktop — Prototype 001 runner\n\n\
@@ -3734,6 +3804,7 @@ fn print_help() {
          view-events  Stage 5 first cut: named interaction events on the accepted arm_wave timeline (`view-live --events`). Markers at mid 0.45s and peak 0.90s. Space play/pause, 0/R reset, M mid, P peak; crossing a marker fires a visible lighting + cue change. --capture injects the same EventedTimeline::seek_mark / reset APIs (default out p005-events-scratch; official stills only under p005-events).\n\
          view-face-refit  Refit MPFB2 eyes, teeth, and brows when an official head/face shape is applied (`view-live --face-refit`). Loads the derived face-shapes GLB (not the body-shapes asset used by view-body). [ ] cycle HeadTransUp and other official head targets, T toggles the refit for an honest before/after; F face close-up. --capture injects the same BodyShape + FaceAccessoryRefit APIs (default out p001-view-face-refit-r2-scratch; official stills only under p001-view-face-refit-r2; do not overwrite p001-view-face-refit).\n\
          view-rain        Third character sample: official Blender Studio Rain (CC-BY) derived GLB. Rest stills, optional official-bone arm pose. Default out p001-view-rain-scratch; official stills only under p001-view-rain.\n\
+         view-rain-physics  Rain first-cut physics / interaction on the existing Prototype 001 anim-track path (rigid proxy, PD, stance, spring-joint grab). Default out p001-view-rain-physics-scratch; official stills only under p001-view-rain-physics. Does not overwrite p001-view-rain or p001-anim-r2.\n\
          view-rocketbox   Fourth character sample: official Microsoft Rocketbox Male_Adult_04 (MIT) derived GLB. Rest stills, optional official-bone arm pose. Default out p001-view-rocketbox-scratch; official stills only under p001-view-rocketbox.\n\
 
          view-morph  live named morph/expression weights (`view-live --morph-mode`). --morph NAME, --capture writes stills (default out p001-view-morph-scratch; do not overwrite accepted folders).\n\

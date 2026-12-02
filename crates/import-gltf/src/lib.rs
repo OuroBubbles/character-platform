@@ -1914,4 +1914,140 @@ mod tests {
         assert_eq!(hit_m.character_id, "mpfb2", "method={}", hit_m.method);
         assert_eq!(hit_m.method, "mesh");
     }
+
+    fn generated_rain() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/generated/Rain.glb")
+    }
+
+    /// Official CloudRig DEF-* names already aliased in character-core, mapped
+    /// into the existing generate_humanoid capsule / joint set. No invented bones.
+    #[test]
+    fn rain_maps_official_cloudrig_def_bones_into_humanoid_physics() {
+        let path = generated_rain();
+        assert!(path.exists(), "Rain runtime missing at {}", path.display());
+        let asset = import_gltf(&path).expect("import Rain");
+        assert!(
+            asset.skeleton.bones.len() >= 370,
+            "expected official CloudRig DEF skeleton (~373 used joints), got {}",
+            asset.skeleton.bones.len()
+        );
+        // Source names stay as in the file so Bevy skinning can match node Names.
+        let expected: &[(&str, &str)] = &[
+            ("pelvis", "DEF-Pelvis"),
+            ("spine_01", "DEF-Spine1"),
+            ("spine_02", "DEF-Spine2"),
+            ("spine_03", "DEF-Spine3"),
+            ("neck_01", "DEF-Neck"),
+            ("head", "DEF-Head"),
+            ("clavicle_l", "DEF-Clavicle.L"),
+            ("upperarm_l", "DEF-Upperarm1.L"),
+            ("lowerarm_l", "DEF-Forearm1.L"),
+            ("hand_l", "DEF-Hand.L"),
+            ("clavicle_r", "DEF-Clavicle.R"),
+            ("upperarm_r", "DEF-Upperarm1.R"),
+            ("lowerarm_r", "DEF-Forearm1.R"),
+            ("hand_r", "DEF-Hand.R"),
+            ("thigh_l", "DEF-Thigh1.L"),
+            ("calf_l", "DEF-Shin1.L"),
+            ("foot_l", "DEF-Foot.L"),
+            ("thigh_r", "DEF-Thigh1.R"),
+            ("calf_r", "DEF-Shin1.R"),
+            ("foot_r", "DEF-Foot.R"),
+        ];
+        for (role, source) in expected {
+            let bone = asset
+                .skeleton
+                .find_by_name(role)
+                .unwrap_or_else(|| panic!("missing humanoid role {role}"));
+            assert_eq!(
+                bone.name, *source,
+                "role {role} must alias official CloudRig bone {source}, not an invented name"
+            );
+            assert!(
+                asset.skeleton.find_by_name(source).is_some(),
+                "source bone {source} must remain findable"
+            );
+        }
+
+        let physics = asset.physics.as_ref().expect("Rain should get generate_humanoid_mapped physics");
+        assert_eq!(
+            physics.bodies.len(),
+            expected.len(),
+            "expected the full 20-body humanoid proxy set, got {}",
+            physics.bodies.len()
+        );
+        assert!(
+            (physics.gravity.y + 9.81).abs() < 1e-4,
+            "gravity must stay on, got {:?}",
+            physics.gravity
+        );
+        assert!(physics.stance.is_some(), "stance PD target on pelvis");
+        assert!(physics.joints.iter().any(|j| j.child_body == "hand_l"));
+        assert!(asset.animation("rest").is_some());
+        assert!(asset.animation("arm_wave").is_some(), "authored arm_wave for PD tracking");
+
+        let worlds = asset.skeleton.rest_world();
+        eprintln!(
+            "rain physics: bones={} bodies={} joints={} gravity=({:.2},{:.2},{:.2}) ground_y={:.4} stance={}",
+            asset.skeleton.bones.len(),
+            physics.bodies.len(),
+            physics.joints.len(),
+            physics.gravity.x,
+            physics.gravity.y,
+            physics.gravity.z,
+            physics.ground_y,
+            physics.stance.is_some()
+        );
+        for (role, source) in expected {
+            let bone = asset.skeleton.find_by_name(role).unwrap();
+            let body = physics.body(role).unwrap_or_else(|| panic!("missing body {role}"));
+            assert_eq!(body.bone, bone.id);
+            let kids: Vec<String> = asset
+                .skeleton
+                .children_of(bone.id)
+                .map(|c| c.name.clone())
+                .collect();
+            let primary = asset.skeleton.primary_child(bone.id);
+            let (half, radius) = match body.collider.shape {
+                character_core::ColliderShape::Capsule { half_height, radius } => (half_height, radius),
+                _ => panic!("{role} expected a capsule proxy"),
+            };
+            let t = worlds[bone.id.index()].translation;
+            eprintln!(
+                "  {role:12} <- {source:18} rest=({:.3},{:.3},{:.3}) capsule h={:.3} r={:.3} welds={} primary={} children={:?}",
+                t.x,
+                t.y,
+                t.z,
+                half,
+                radius,
+                body.welded_bones.len(),
+                primary.map(|c| c.name.as_str()).unwrap_or("-"),
+                kids
+            );
+        }
+
+        let rest = character_core::SkeletonPose::rest(&asset.skeleton);
+        let peak = asset
+            .animation("arm_wave")
+            .unwrap()
+            .sample(&asset.skeleton, 0.9);
+        let hb = asset.skeleton.find_by_name("hand_l").unwrap().id;
+        let hand_rest = rest.worlds[hb.index()].translation;
+        let hand_peak = peak.worlds[hb.index()].translation;
+        let dy = hand_peak.y - hand_rest.y;
+        eprintln!(
+            "rain arm_wave: hand_l rest=({:.3},{:.3},{:.3}) peak=({:.3},{:.3},{:.3}) dy={:.3} m",
+            hand_rest.x, hand_rest.y, hand_rest.z, hand_peak.x, hand_peak.y, hand_peak.z, dy
+        );
+        assert!(
+            dy > 0.08,
+            "authored arm_wave must lift the left hand (got {dy:.4} m); a T-pose twist is not a raise"
+        );
+        // Official rest is a T-pose: left hand is out along +X, not down at the hip.
+        assert!(
+            hand_rest.x > 0.25,
+            "official Rain rest should be a T-pose (left hand +X), got x={:.3}",
+            hand_rest.x
+        );
+    }
 }
